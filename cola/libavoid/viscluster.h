@@ -101,7 +101,7 @@ class AVOID_EXPORT ClusterRef
         //! @param[in]  id      Optionally, a positive integer ID unique
         //!                     among all objects.
         //!
-        ClusterRef(Router *router, Polygon& poly, const unsigned int id = 0);
+        ClusterRef(Router *router, const Polygon& poly, const unsigned int id = 0);
 
 // To prevent C++ objects from being destroyed in garbage collected languages
 // when the libraries are called from SWIG, we hide the declarations of the
@@ -120,7 +120,7 @@ class AVOID_EXPORT ClusterRef
         //!
         //! @param[in]  poly    A Polygon representing the boundary of the 
         //!                     cluster.
-        void setNewPoly(Polygon& poly);
+        void setNewPoly(const Polygon& poly);
         //! @brief   Returns the ID of this cluster.
         //! @returns The ID of the cluster. 
         unsigned int id(void) const;
@@ -128,10 +128,12 @@ class AVOID_EXPORT ClusterRef
         //!          cluster.
         //! @returns A reference to the polygon boundary of the cluster.
         ReferencingPolygon& polygon(void);
+        const ReferencingPolygon& polygon(void) const;
         //! @brief   Returns a reference to the rectangular boundary of this 
         //!          cluster.
         //! @returns A reference to the rectangular boundary of the cluster.
         Polygon& rectangularPolygon(void);
+        const Polygon& rectangularPolygon(void) const;
         //! @brief   Returns a pointer to the router scene this cluster is in.
         //! @returns A pointer to the router scene for this cluster.
         Router *router(void) const;
