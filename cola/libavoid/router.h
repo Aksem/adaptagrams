@@ -285,6 +285,9 @@ enum RoutingOption
     nudgeSharedPathsWithCommonEndPoint,
 
 
+    //! Opt-in 1.25-weighted A*; defaults to false.
+    useWeightedAStar,
+
     // Used for determining the size of the routing options array.
     // This should always we the last value in the enum.
     lastRoutingOptionMarker

@@ -100,6 +100,8 @@ Router::Router(const unsigned int flags)
             false;
     m_routing_options[nudgeSharedPathsWithCommonEndPoint] = true;
 
+    m_routing_options[useWeightedAStar] = false;
+
     m_hyperedge_improver.setRouter(this);
     m_hyperedge_rerouter.setRouter(this);
 }
