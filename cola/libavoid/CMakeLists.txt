@@ -230,6 +230,7 @@ if (BUILD_TESTING)
         transformConnectionPins
         moveShapeOntoItself
         nudgeSharedPaths
+        weightedAStar
     )
     foreach(TEST_CASE IN LISTS NEW_TEST_CASES)
         set(TARGET_NAME "")
