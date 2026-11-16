@@ -39,10 +39,12 @@ libraries:
 	      - libdialect depends on libavoid, libcola and libvpsc.
 
 These libraries are collectively known as cola (for Constraint Layout). The
-newest version of the C++ source code for cola can be found in the 
-Adaptagrams GitHub repository maintained by [Michael Wybrow][mw]:
+original Adaptagrams GitHub repository is maintained by [Michael Wybrow][mw]:
 
  *  [https://github.com/mjwybrow/adaptagrams/][repo]
+
+This repository is an actively maintained fork of it, see
+[Why this fork?](#why-this-fork) below.
 
 The algorithms were developed by members of the [Immersive Analytics Lab][ialab] 
 at [Monash University][monash] in Melbourne, Australia.  The Adaptagrams libraries 
@@ -67,6 +69,47 @@ Software using one or more of the Adaptagrams libraries include:
  *  [Arcadia][arcadia], a visualisation tool for metabolic pathways,
  *  [Gaphas][gaphor], an open source Python-based diagramming widget for GTK+, and
  *  [BRL-CAD][brlcad], a powerful cross-platform open source solid modeling system that includes interactive geometry editing, high-performance ray-tracing for rendering and geometric analysis, image and signal-processing tools, a system performance analysis benchmark suite, libraries for robust geometric representation, with more than 20 years of active development.
+
+Why this fork?
+-------------
+
+The original repository is updated only occasionally. This fork includes all
+upstream changes and adds the following on top:
+
+ *  **Modern CMake build.** Every library has its own CMake config, alongside
+    the original automake build. The version is set in one place (`project()`
+    in `cola/CMakeLists.txt`). Releases are tagged, follow semantic versioning
+    and are listed in the [CHANGELOG](CHANGELOG.md). CI checks that each
+    release tag matches the CMake version and has a changelog entry.
+ *  **A working test suite and CI.** Tests use GoogleTest and run with `ctest`
+    on Linux, macOS and Windows for every push and pull request. Broken
+    existing tests are fixed. Many tests write SVG
+    output so you can check routes by eye. New tests cover hierarchical
+    routing, nudging, moving connection pins, checkpoints, mixed pin types,
+    determinism and thread safety.
+ *  **Deterministic routing.** Upstream libavoid breaks ties by comparing
+    pointers, so the same input could give different routes from run to run,
+    depending on where objects were placed in memory. This fork breaks ties by
+    creation order, so the same input always gives the same routes. Unique ids
+    are also thread-safe, so several `Router`s in different threads give the
+    same result as one thread.
+ *  **Bug fixes**, for example:
+    - assertion failures in orthogonal nudging
+      ([#24](https://github.com/Aksem/adaptagrams/issues/24));
+    - connections not being rerouted after their checkpoints changed;
+    - routing between child shapes inside a parent shape (hierarchical
+      diagrams) in orthogonal mode;
+    - libdialect parsing TGLF input inside `COLA_ASSERT`, so Release
+      (`NDEBUG`) builds read nothing;
+ *  **API additions** in libavoid: `ConnRef::hasValidRoute()`,
+    `ConnRef::hasCrossingObstacles()`, `ConnRef::setCallbackFunction()` (takes
+    a `std::function`), updating the position of a `ShapeConnectionPin`, and
+    `ConnEnd::createConnEndFromJunctionRef()`.
+
+See the [CHANGELOG](CHANGELOG.md) for the full list of changes in each release.
+
+We don't want to split the community. We would be happy to see these changes
+merged into the original repository, and we are glad to help with that.
 
 Contributing and support
 ------------------------
