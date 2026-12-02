@@ -292,35 +292,18 @@ bool IncSolver::satisfy() {
                 // cycle found, relax the violated, cyclic constraint
                 v->unsatisfiable=true;
                 continue;
-                //UnsatisfiableException e;
-                //lb->getActiveDirectedPathBetween(e.path,v->right,v->left);
-                //e.path.push_back(v);
-                //throw e;
             }
             //if(splitCtr++>10000) {
                 //throw "Cycle Error!";
             //}
             // constraint is within block, need to split first
-            try {
-                Constraint* splitConstraint
-                    =lb->splitBetween(v->left,v->right,lb,rb);
-                if(splitConstraint!=nullptr) {
-                    COLA_ASSERT(!splitConstraint->active);
-                    inactive.push_back(splitConstraint);
-                } else {
-                    v->unsatisfiable=true;
-                    continue;
-                }
-            } catch(UnsatisfiableException e) {
-                e.path.push_back(v);
-                /*
-                std::cerr << "Unsatisfiable:" << std::endl;
-                for(std::vector<Constraint*>::iterator r=e.path.begin();
-                        r!=e.path.end();++r)
-                {
-                    std::cerr << **r <<std::endl;
-                }
-                */
+            Constraint* splitConstraint
+                =lb->splitBetween(v->left,v->right,lb,rb);
+            if(splitConstraint!=nullptr) {
+                COLA_ASSERT(!splitConstraint->active);
+                inactive.push_back(splitConstraint);
+            } else {
+                // no split point: relax the violated constraint
                 v->unsatisfiable=true;
                 continue;
             }
@@ -1152,14 +1135,6 @@ Constraint *Block::findMinLMBetween(Variable* const lv, Variable* const rv) {
     if(min_lm==nullptr) {
         split_path(rv,lv,nullptr,min_lm,true);
     }
-#else
-    if(min_lm==nullptr) {
-        //err_printf("Couldn't find split point!\n");
-        UnsatisfiableException e;
-        getActivePathBetween(e.path,lv,rv,nullptr);
-        throw e;
-    }
-    COLA_ASSERT(min_lm!=nullptr);
 #endif
     return min_lm;
 }
@@ -1241,10 +1216,10 @@ Constraint* Block::splitBetween(Variable* const vl, Variable* const vr,
     f<<"  need to split between: "<<*vl<<" and "<<*vr<<endl;
 #endif
     Constraint *c=findMinLMBetween(vl, vr);
-#ifdef LIBVPSC_LOGGING
-    f<<"  going to split on: "<<*c<<endl;
-#endif
     if(c!=nullptr) {
+#ifdef LIBVPSC_LOGGING
+        f<<"  going to split on: "<<*c<<endl;
+#endif
         split(lb,rb,c);
         deleted = true;
     }
