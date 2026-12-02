@@ -45,6 +45,7 @@
 #include <map>
 #include <cfloat>
 #include <cstdio>
+#include <stdexcept>
 
 #include "libavoid/assertions.h"
 #include "libavoid/debug.h"
@@ -337,7 +338,7 @@ bool IncSolver::satisfy() {
             ofstream f(LOGFILE,ios::app);
             f<<s.str()<<endl;
 #endif
-            throw s.str().c_str();
+            throw std::runtime_error(s.str());
         }
     }
 #ifdef LIBVPSC_LOGGING
