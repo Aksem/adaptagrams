@@ -1,4 +1,4 @@
 ACLOCAL_AMFLAGS = -I m4
-AUTOMAKE_OPTIONS = gnu
+AUTOMAKE_OPTIONS = foreign
 SUBDIRS = libavoid libvpsc libcola libtopology libdialect
 
