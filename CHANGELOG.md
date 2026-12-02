@@ -1,8 +1,12 @@
 # Changelog
 
 ## [Unreleased]
-### Fixed
+### Changed
 - libavoid: `ConnDirUp` and `ConnDirDown` in a `Checkpoint`'s arrival and departure directions were swapped. They now follow libavoid's y-down convention, as connection pins do: `ConnDirUp` is the side with smaller y. **Behaviour change:** code that passed the opposite flag to work around this must be updated. ([#36](https://github.com/Aksem/adaptagrams/issues/36))
+- libavoid: orthogonal nudging is faster. When the VPSC solver finds no split point for a violated constraint, `Block::findMinLMBetween` now returns `nullptr` instead of throwing `UnsatisfiableException`, and `IncSolver::satisfy` marks the constraint unsatisfiable as before. Routes are unchanged. A scene could throw hundreds of thousands of times, which was very slow in WebAssembly builds ([libavoid-js#51](https://github.com/Aksem/libavoid-js/issues/51)); natively, the scene from that issue routes about 2× faster.
+
+### Fixed
+- libavoid: the "Unsatisfied constraint" error of the VPSC solver used in orthogonal nudging is now thrown as `std::runtime_error`, readable through `what()`. It was thrown as a `const char*` that pointed into a destroyed temporary string, so the message read by the catcher was freed memory. Code that catches `const char*` around `Router::processTransaction()` has to catch `std::runtime_error` (or `std::exception`) instead.
 
 ## [1.0.9] - 2026-11-13
 ### Fixed

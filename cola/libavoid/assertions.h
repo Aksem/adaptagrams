@@ -33,8 +33,9 @@
 
 #else // Not NDEBUG
 
-  #ifdef _MSC_VER
-    // Compiling with Microsoft Visual C++ compiler
+  #if defined(_MSC_VER) && defined(USE_MFC_ASSERT)
+    // Compiling with Microsoft Visual C++ compiler and we want MFC's ASSERT.
+    // Opt-in: <afx.h> needs MFC, which plain MSVC builds don't have.
 
     // Prevent inclusion of min and max macros.
     #define NOMINMAX
