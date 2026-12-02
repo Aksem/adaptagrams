@@ -323,6 +323,12 @@ bool IncSolver::satisfy() {
             ofstream f(LOGFILE,ios::app);
             f<<s.str()<<endl;
 #endif
+            // FIXME: the thrown pointer dangles: the string returned by
+            // s.str() is destroyed right after the throw, so the catcher
+            // reads freed memory. libavoid's copy (libavoid/vpsc.cpp) throws
+            // std::runtime_error(s.str()) instead. Fixing it here means
+            // updating the catch(char*) / catch(const char*) sites in
+            // libcola, libtopology and libvpsc as well.
             throw (char *) s.str().c_str();
         }
     }

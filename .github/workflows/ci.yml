@@ -14,9 +14,8 @@ jobs:
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
-      max-parallel: 1
       matrix:
-        os: [ubuntu-24.04, macos-13, windows-2022]
+        os: [ubuntu-26.04, macos-26, windows-2025]
 
     steps:
       - uses: actions/checkout@v3
@@ -44,24 +43,25 @@ jobs:
           popd
           popd
 
+      - name: Install autotools (macOS)
+        if: runner.os == 'macOS'
+        run: brew install autoconf automake libtool
+
       - name: Build(make)
+        env:
+          # Homebrew installs libtoolize as glibtoolize.
+          LIBTOOLIZE: ${{ runner.os == 'macOS' && 'glibtoolize' || 'libtoolize' }}
         run: |
           pushd cola
           ./autogen.sh
           popd
-
-      - name: Set up Python 3.11.6
-        if: runner.os == 'Linux'
-        uses: actions/setup-python@v4
-        with:
-          python-version: 3.11.6
 
       - name: Build bindings(webassembly)
         if: runner.os == 'Linux'
         run: |
           pushd cola/bindings/webassembly/libavoid-js/
           npm install
-          python3.11 ./tools/generate.py
+          python3 ./tools/generate.py
 
   release-check:
     if: startsWith(github.ref, 'refs/tags/v')
