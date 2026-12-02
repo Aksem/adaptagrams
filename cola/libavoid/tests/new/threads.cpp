@@ -10,13 +10,13 @@
 // may not catch a regression on a machine with few cores.
 
 #include <atomic>
-#include <cstdio>
 #include <string>
 #include <thread>
 #include <vector>
 
 #include "gtest/gtest.h"
 #include "libavoid/libavoid.h"
+#include "helpers.h"
 
 using namespace Avoid;
 
@@ -37,13 +37,8 @@ std::string routeScene()
     router->processTransaction();
 
     std::string out;
-    char buf[64];
     for (ConnRef *conn : router->connRefs) {
-        for (const Point &p : conn->displayRoute().ps) {
-            std::snprintf(buf, sizeof buf, " %g,%g", p.x, p.y);
-            out += buf;
-        }
-        out += '\n';
+        out += routeToString(conn->displayRoute()) + '\n';
     }
     delete router;
     return out;

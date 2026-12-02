@@ -288,6 +288,11 @@ void VertInf::orphan(void)
 }
 
 // Returns the direction of this vertex relative to the other specified vertex.
+// As everywhere in libavoid, x increases to the right and y increases
+// downwards, so relative to the other vertex this vertex is:
+//   ConnDirUp    - smaller y        ConnDirLeft  - smaller x
+//   ConnDirDown  - larger y         ConnDirRight - larger x
+// A diagonal offset yields two flags; coincident points yield ConnDirNone.
 //
 ConnDirFlags VertInf::directionFrom(const VertInf *other) const
 {
@@ -297,11 +302,11 @@ ConnDirFlags VertInf::directionFrom(const VertInf *other) const
     Point diff = thisPoint - otherPoint;
 
     ConnDirFlags directions = ConnDirNone;
-    if (diff.y > epsilon)
+    if (diff.y < -epsilon)
     {
         directions |= ConnDirUp;
     }
-    if (diff.y < -epsilon)
+    if (diff.y > epsilon)
     {
         directions |= ConnDirDown;
     }

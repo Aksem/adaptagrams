@@ -6,13 +6,13 @@
 // happened. It is routed twice, once with objects at ascending addresses and
 // once at descending addresses, and both drawings must be identical.
 
-#include <cstdio>
 #include <cstdlib>
 #include <new>
 #include <string>
 
 #include "gtest/gtest.h"
 #include "libavoid/libavoid.h"
+#include "helpers.h"
 
 using namespace Avoid;
 
@@ -73,14 +73,8 @@ void exclusivePin(ShapeRef *shape, unsigned classId, double xProp, double yProp,
 std::string drawing(Router *router)
 {
     std::string out;
-    char buf[64];
     for (ConnRef *conn : router->connRefs) {
-        out += std::to_string(conn->id()) + ':';
-        for (const Point &p : conn->displayRoute().ps) {
-            std::snprintf(buf, sizeof buf, " %g,%g", p.x, p.y);
-            out += buf;
-        }
-        out += '\n';
+        out += std::to_string(conn->id()) + ": " + routeToString(conn->displayRoute()) + '\n';
     }
     return out;
 }
