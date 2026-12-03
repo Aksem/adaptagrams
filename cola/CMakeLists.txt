@@ -1,11 +1,11 @@
 cmake_minimum_required(VERSION 3.16)
-project(adaptagrams VERSION 1.0.9)
+project(adaptagrams VERSION 2.0.0)
 
 # adaptagrams libs and GoogleTest require at least C++11
 set(CMAKE_CXX_STANDARD 11)
 # single source of truth for the version is project() above
 set(VERSION ${PROJECT_VERSION})
-set(SOVERSION 1)
+set(SOVERSION ${PROJECT_VERSION_MAJOR})
 
 if (BUILD_TESTING AND PROJECT_NAME STREQUAL CMAKE_PROJECT_NAME)
     # testing setup was inspired by:

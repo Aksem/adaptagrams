@@ -1,12 +1,21 @@
 # Changelog
 
-## [Unreleased]
+## [2.0.0] - 2026-12-03
+This release changes behaviour that existing code may rely on; see the items marked **Breaking**.
+
 ### Changed
-- libavoid: `ConnDirUp` and `ConnDirDown` in a `Checkpoint`'s arrival and departure directions were swapped. They now follow libavoid's y-down convention, as connection pins do: `ConnDirUp` is the side with smaller y. **Behaviour change:** code that passed the opposite flag to work around this must be updated. ([#36](https://github.com/Aksem/adaptagrams/issues/36))
+- libavoid: `ConnDirUp` and `ConnDirDown` in a `Checkpoint`'s arrival and departure directions were swapped. They now follow libavoid's y-down convention, as connection pins do: `ConnDirUp` is the side with smaller y. **Breaking:** code that passed the opposite flag to work around this must be updated. ([#36](https://github.com/Aksem/adaptagrams/issues/36))
 - libavoid: orthogonal nudging is faster. When the VPSC solver finds no split point for a violated constraint, `Block::findMinLMBetween` now returns `nullptr` instead of throwing `UnsatisfiableException`, and `IncSolver::satisfy` marks the constraint unsatisfiable as before. Routes are unchanged. A scene could throw hundreds of thousands of times, which was very slow in WebAssembly builds ([libavoid-js#51](https://github.com/Aksem/libavoid-js/issues/51)); natively, the scene from that issue routes about 2× faster.
+- The shared library's SOVERSION now follows the major version, so libavoid is `libavoid.so.2`.
+
+### Removed
+- libavoid: `Avoid::UnsatisfiableException` (in `libavoid/vpsc.h`). Nothing throws it any more. **Breaking** for code that names the type.
+- The `cola/bindings/webassembly/libavoid-js` submodule. libavoid-js is developed in its own repository, and CI now builds it against each commit of this one.
 
 ### Fixed
-- libavoid: the "Unsatisfied constraint" error of the VPSC solver used in orthogonal nudging is now thrown as `std::runtime_error`, readable through `what()`. It was thrown as a `const char*` that pointed into a destroyed temporary string, so the message read by the catcher was freed memory. Code that catches `const char*` around `Router::processTransaction()` has to catch `std::runtime_error` (or `std::exception`) instead.
+- Windows: the libraries build with MSVC, and CI builds and tests them on Windows. `<windows.h>` in the log headers no longer defines `min`/`max` macros, MFC's `<afx.h>` is used only when `USE_MFC_ASSERT` is defined, and static builds define `LIBAVOID_NO_DLL` for libavoid and the targets that link it.
+- The autotools build no longer fails for want of GNU files such as `NEWS` (`AUTOMAKE_OPTIONS = foreign`).
+- libavoid: the "Unsatisfied constraint" error of the VPSC solver used in orthogonal nudging is now thrown as `std::runtime_error`, readable through `what()`. It was thrown as a `const char*` that pointed into a destroyed temporary string, so the message read by the catcher was freed memory. **Breaking:** code that catches `const char*` around `Router::processTransaction()` has to catch `std::runtime_error` (or `std::exception`) instead.
 
 ## [1.0.9] - 2026-11-13
 ### Fixed

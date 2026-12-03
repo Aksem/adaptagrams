@@ -1,4 +1,9 @@
-AC_INIT([libcola],[0.1])
+dnl The version is read from project() in CMakeLists.txt, its single source of truth.
+m4_define([adaptagrams_version],
+  m4_esyscmd_s([sed -n 's/^project(adaptagrams VERSION \(.*\))$/\1/p' CMakeLists.txt]))
+m4_if(adaptagrams_version, [],
+  [m4_fatal([could not read the version from project() in CMakeLists.txt])])
+AC_INIT([libcola], adaptagrams_version)
 AC_CONFIG_MACRO_DIR([m4])
 AC_CONFIG_SRCDIR(libcola/cola.h)
 AC_CONFIG_HEADERS([libcola/config.h])
