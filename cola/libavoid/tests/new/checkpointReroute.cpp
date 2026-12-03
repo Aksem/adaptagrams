@@ -94,19 +94,7 @@ TEST_F(CheckpointRerouteRouter, UpdatedCheckpointsCauseReroute) {
     Polygon routeWithCheckpoint2 = connRef->displayRoute();
 
     // The two routes should differ because the checkpoint moved.
-    bool routesAreIdentical = true;
-    if (routeWithCheckpoint1.size() != routeWithCheckpoint2.size()) {
-        routesAreIdentical = false;
-    } else {
-        for (size_t i = 0; i < routeWithCheckpoint1.size(); ++i) {
-            if (!compare_float(routeWithCheckpoint1.ps[i].x, routeWithCheckpoint2.ps[i].x) ||
-                !compare_float(routeWithCheckpoint1.ps[i].y, routeWithCheckpoint2.ps[i].y)) {
-                routesAreIdentical = false;
-                break;
-            }
-        }
-    }
-
-    EXPECT_FALSE(routesAreIdentical)
-        << "Route should change when checkpoints are updated via setRoutingCheckpoints";
+    EXPECT_FALSE(routesEqual(routeWithCheckpoint1, routeWithCheckpoint2))
+        << "Route should change when checkpoints are updated via setRoutingCheckpoints: "
+        << routeToString(routeWithCheckpoint2);
 }

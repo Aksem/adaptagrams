@@ -176,6 +176,7 @@ if (BUILD_TESTING)
         hasValidRoute
         determinism
         threads
+        checkpointDirections
         vpsc
     )
     foreach(TEST_CASE IN LISTS NEW_TEST_CASES)

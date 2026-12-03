@@ -88,12 +88,20 @@ class AVOID_EXPORT Checkpoint
         //! the directions specified.  Give Avoid::ConnDirAll to specify all
         //! directions.
         //!
+        //! Directions name sides of the checkpoint, as for
+        //! Avoid::ShapeConnectionPin visibility directions (see
+        //! Avoid::ConnDirFlag).  x increases to the right and y increases
+        //! downwards, so Avoid::ConnDirUp / Avoid::ConnDirDown are the sides
+        //! with smaller / larger y, and Avoid::ConnDirLeft /
+        //! Avoid::ConnDirRight the sides with smaller / larger x.
+        //!
         //! @param[in] p  The Point that must be visited.
         //! @param[in] ad Avoid::ConnDirFlags denoting arrival directions for
-        //!               the connector portion leading up to this checkpoint.
+        //!               the connector portion leading up to this checkpoint,
+        //!               i.e., the sides it may come in from.
         //! @param[in] dd Avoid::ConnDirFlags denoting departure directions 
         //!               for the connector portion leading away from this 
-        //!               checkpoint.
+        //!               checkpoint, i.e., the sides it may leave towards.
         Checkpoint(const Point& p, ConnDirFlags ad, ConnDirFlags dd)
             : point(p),
               arrivalDirections(ad),
