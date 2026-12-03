@@ -38,8 +38,10 @@ jobs:
           mkdir -p build_tests
           pushd build_tests
           cmake -DBUILD_TESTING=ON ..
-          cmake --build .
-          ctest --output-on-failure
+          # Multi-config generators (Visual Studio) need the configuration
+          # named for both steps, or ctest cannot find the test executables.
+          cmake --build . --config Debug
+          ctest -C Debug --output-on-failure
           popd
           popd
 
