@@ -19,8 +19,6 @@ jobs:
 
     steps:
       - uses: actions/checkout@v3
-        with:
-          submodules: true
 
       - name: Build(cmake)
         run: |
@@ -56,12 +54,41 @@ jobs:
           ./autogen.sh
           popd
 
+      # Build libavoid-js master against the libavoid sources of this commit,
+      # so a change here that breaks the JS bindings fails CI.
+      - name: Check out libavoid-js
+        if: runner.os == 'Linux'
+        uses: actions/checkout@v3
+        with:
+          repository: Aksem/libavoid-js
+          ref: master
+          path: libavoid-js
+
+      - uses: actions/setup-node@v4
+        if: runner.os == 'Linux'
+        with:
+          node-version: 22
+
       - name: Build bindings(webassembly)
         if: runner.os == 'Linux'
         run: |
-          pushd cola/bindings/webassembly/libavoid-js/
-          npm install
+          # generate.py clones a tagged adaptagrams release into
+          # build/adaptagrams unless it already exists. Put this commit's
+          # tracked sources there instead. Copy, don't symlink: the compiler
+          # runs in Docker and only the libavoid-js directory is mounted.
+          mkdir -p libavoid-js/build/adaptagrams
+          git archive HEAD cola | tar -x -C libavoid-js/build/adaptagrams
+          pushd libavoid-js
+          npm ci
           python3 ./tools/generate.py
+          popd
+
+      - name: Test bindings(webassembly)
+        if: runner.os == 'Linux'
+        run: |
+          pushd libavoid-js
+          npm run test:node
+          popd
 
   release-check:
     if: startsWith(github.ref, 'refs/tags/v')
