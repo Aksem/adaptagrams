@@ -6,7 +6,8 @@ This release changes behaviour that existing code may rely on; see the items mar
 ### Changed
 - libavoid: `ConnDirUp` and `ConnDirDown` in a `Checkpoint`'s arrival and departure directions were swapped. They now follow libavoid's y-down convention, as connection pins do: `ConnDirUp` is the side with smaller y. **Breaking:** code that passed the opposite flag to work around this must be updated. ([#36](https://github.com/Aksem/adaptagrams/issues/36))
 - libavoid: orthogonal nudging is faster. When the VPSC solver finds no split point for a violated constraint, `Block::findMinLMBetween` now returns `nullptr` instead of throwing `UnsatisfiableException`, and `IncSolver::satisfy` marks the constraint unsatisfiable as before. Routes are unchanged. A scene could throw hundreds of thousands of times, which was very slow in WebAssembly builds ([libavoid-js#51](https://github.com/Aksem/libavoid-js/issues/51)); natively, the scene from that issue routes about 2× faster.
-- The shared library's SOVERSION now follows the major version, so libavoid is `libavoid.so.2`.
+- CMake: the shared library's SOVERSION now follows the major version, so libavoid is `libavoid.so.2`.
+- Autotools: the package version (`VERSION`, and `Version` in the `.pc` files) is read from `project()` in `cola/CMakeLists.txt` instead of being fixed at 0.1.
 
 ### Removed
 - libavoid: `Avoid::UnsatisfiableException` (in `libavoid/vpsc.h`). Nothing throws it any more. **Breaking** for code that names the type.
