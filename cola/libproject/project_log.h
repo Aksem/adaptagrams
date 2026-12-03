@@ -164,6 +164,10 @@ class FILELOG_DECLSPEC FILELog : public Log<Output2FILE> {};
 
 #if defined(WIN32) || defined(_WIN32) || defined(__WIN32__)
 
+// Keep windows.h from defining min/max macros that break std::min/std::max.
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
 #include <windows.h>
 
 inline std::string NowTime()

@@ -37,6 +37,16 @@ add_library(${PROJECT_NAME}
 )
 set_target_properties(${PROJECT_NAME} PROPERTIES VERSION ${VERSION} SOVERSION ${SOVERSION})
 
+# MSVC: libavoid marks its API with __declspec(dllexport/dllimport), see
+# dllexport.h. Export when building a DLL; otherwise turn the markers off for
+# libavoid and everything linking it, or static consumers would look for
+# __imp_ symbols that a static library does not provide.
+if (BUILD_SHARED_LIBS)
+    target_compile_definitions(${PROJECT_NAME} PRIVATE LIBAVOID_EXPORTS)
+else()
+    target_compile_definitions(${PROJECT_NAME} PUBLIC LIBAVOID_NO_DLL)
+endif()
+
 if (LIBAVOID_DEBUG)
     add_definitions(-DLIBAVOID_DEBUG)
 endif()

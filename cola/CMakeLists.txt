@@ -28,6 +28,12 @@ if (BUILD_TESTING AND PROJECT_NAME STREQUAL CMAKE_PROJECT_NAME)
     include(cmake/Testing.cmake)
 endif()
 
+# libtopology and libdialect use libavoid headers without linking the avoid
+# target, so they do not inherit its LIBAVOID_NO_DLL (see libavoid/CMakeLists.txt).
+if (NOT BUILD_SHARED_LIBS)
+    add_compile_definitions(LIBAVOID_NO_DLL)
+endif()
+
 add_subdirectory(libavoid)
 add_subdirectory(libcola)
 add_subdirectory(libtopology)
