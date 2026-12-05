@@ -487,6 +487,10 @@ class AVOID_EXPORT ConnRef
 
         PolyLine& routeRef(void);
         void freeRoutes(void);
+        // Removes this connector from the router's scene: frees its
+        // vertices and connection ends and takes it out of the router's
+        // lists.  Safe to call more than once.
+        void detachFromRouter(void);
         void performCallback(void);
         bool generatePath(void);
         void generateCheckpointsPath(std::vector<Point>& path,

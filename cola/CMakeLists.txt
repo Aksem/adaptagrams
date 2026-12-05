@@ -7,6 +7,21 @@ set(CMAKE_CXX_STANDARD 11)
 set(VERSION ${PROJECT_VERSION})
 set(SOVERSION ${PROJECT_VERSION_MAJOR})
 
+# Build everything, tests and GoogleTest included, with AddressSanitizer
+# (LeakSanitizer included) and UndefinedBehaviorSanitizer. Some tests rely on
+# it: they check for use after free or leaks and pass without it. GCC and
+# Clang only.
+option(ADAPTAGRAMS_SANITIZE "Build with AddressSanitizer and UndefinedBehaviorSanitizer" OFF)
+if (ADAPTAGRAMS_SANITIZE)
+    if (MSVC)
+        message(FATAL_ERROR "ADAPTAGRAMS_SANITIZE is supported with GCC and Clang only")
+    endif()
+    # -fno-sanitize-recover: undefined behaviour fails the test instead of
+    # only printing a report.
+    add_compile_options(-fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer)
+    add_link_options(-fsanitize=address,undefined -fno-sanitize-recover=all)
+endif()
+
 if (BUILD_TESTING AND PROJECT_NAME STREQUAL CMAKE_PROJECT_NAME)
     # testing setup was inspired by:
     # https://cliutils.gitlab.io/modern-cmake/chapters/testing.html

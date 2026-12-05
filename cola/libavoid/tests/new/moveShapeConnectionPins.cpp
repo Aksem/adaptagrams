@@ -24,14 +24,12 @@ protected:
         delete router;
     }
 
-    ShapeWithPin addShape(Point topLeft, Point bottomRight, unsigned int shapeId, unsigned int connectionId, unsigned int connectionId2 = 0) {
+    ShapeWithPin addShape(Point topLeft, Point bottomRight, unsigned int shapeId) {
         Rectangle shapeRectangle(topLeft, bottomRight);
         ShapeRef *shape = new ShapeRef(router, shapeRectangle, shapeId);
-        auto pin = new ShapeConnectionPin(shape, 100,
-                                          ATTACH_POS_CENTRE, ATTACH_POS_CENTRE, true, 0.0, ConnDirNone);
+        ShapeConnectionPin *pin = addCentrePin(shape, 100);
         pin->setExclusive(false);
-        ShapeWithPin result(shape, pin);
-        return result;
+        return ShapeWithPin(shape, pin);
     }
 
     ConnRef*  connectShapes(ShapeRef *shape1, unsigned int shape1ConnId, ShapeRef *shape2) {
@@ -46,8 +44,8 @@ protected:
 
 TEST_F(MoveShapeConnectionPins, RoutesAreUpdatedAfterMovingShapeConnectionPins) {
     // add two edges between shapes, remove one and another one should be exactly at the center between shapes
-    ShapeWithPin leftShapeWithPin = addShape({ 100, 100 }, { 300, 300 }, 2, 5, 7);
-    ShapeWithPin rightShapeWithPin = addShape({ 400, 100 }, { 600, 300 }, 9, 10, 11);
+    ShapeWithPin leftShapeWithPin = addShape({ 100, 100 }, { 300, 300 }, 2);
+    ShapeWithPin rightShapeWithPin = addShape({ 400, 100 }, { 600, 300 }, 9);
 
     ConnRef *leftToRightConn = connectShapes(leftShapeWithPin.first, 100, rightShapeWithPin.first);
     ConnRef *rightToLeftConn = connectShapes(rightShapeWithPin.first, 100, leftShapeWithPin.first);
@@ -69,8 +67,8 @@ TEST_F(MoveShapeConnectionPins, RoutesAreUpdatedAfterMovingShapeConnectionPins) 
 
 TEST_F(MoveShapeConnectionPins, RoutesAreUpdatedAfterMovingShapeAndShapeConnectionPins) {
     // add two edges between shapes, remove one and another one should be exactly at the center between shapes
-    ShapeWithPin leftShapeWithPin = addShape({ 100, 100 }, { 300, 300 }, 2, 5, 7);
-    ShapeWithPin rightShapeWithPin = addShape({ 400, 100 }, { 600, 300 }, 9, 10, 11);
+    ShapeWithPin leftShapeWithPin = addShape({ 100, 100 }, { 300, 300 }, 2);
+    ShapeWithPin rightShapeWithPin = addShape({ 400, 100 }, { 600, 300 }, 9);
 
     ConnRef *leftToRightConn = connectShapes(leftShapeWithPin.first, 100, rightShapeWithPin.first);
     ConnRef *rightToLeftConn = connectShapes(rightShapeWithPin.first, 100, leftShapeWithPin.first);

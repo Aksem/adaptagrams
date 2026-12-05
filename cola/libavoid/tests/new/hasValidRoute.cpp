@@ -28,9 +28,7 @@ protected:
     ShapeRef* addShape(Point topLeft, Point bottomRight, unsigned int shapeId) {
         Rectangle shapeRectangle(topLeft, bottomRight);
         ShapeRef *shape = new ShapeRef(router, shapeRectangle, shapeId);
-        auto pin = new ShapeConnectionPin(shape, 100,
-                                          ATTACH_POS_CENTRE, ATTACH_POS_CENTRE, true, 0.0, ConnDirNone);
-        pin->setExclusive(false);
+        addCentrePin(shape, 100)->setExclusive(false);
         return shape;
     }
 
@@ -85,13 +83,9 @@ TEST_F(HasValidRoute, FalseWhenPinDirectionsPreventRouting) {
     ShapeRef *right = addShape({ 400, 100 }, { 500, 200 }, 2);
 
     // Left pin only allows ConnDirLeft (away from right shape).
-    auto leftPin = new ShapeConnectionPin(left, 200,
-            ATTACH_POS_CENTRE, ATTACH_POS_CENTRE, true, 0.0, ConnDirLeft);
-    leftPin->setExclusive(false);
+    addCentrePin(left, 200, ConnDirLeft)->setExclusive(false);
     // Right pin only allows ConnDirRight (away from left shape).
-    auto rightPin = new ShapeConnectionPin(right, 200,
-            ATTACH_POS_CENTRE, ATTACH_POS_CENTRE, true, 0.0, ConnDirRight);
-    rightPin->setExclusive(false);
+    addCentrePin(right, 200, ConnDirRight)->setExclusive(false);
 
     // Block the left pin's outward direction with a wall to its left.
     addShape({ 0, 50 }, { 84, 250 }, 10);

@@ -94,6 +94,22 @@ jobs:
           npm run test:node
           popd
 
+  sanitizers:
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v3
+
+      - name: Run unit tests (sanitizers)
+        run: |
+          pushd cola
+          mkdir -p build_sanitize
+          pushd build_sanitize
+          cmake -DBUILD_TESTING=ON -DADAPTAGRAMS_SANITIZE=ON -DCMAKE_BUILD_TYPE=Debug ..
+          cmake --build . -j "$(nproc)"
+          ctest -j "$(nproc)" --output-on-failure
+          popd
+          popd
+
   release-check:
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-24.04

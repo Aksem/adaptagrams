@@ -167,15 +167,27 @@ class AVOID_EXPORT HyperedgeRerouter
         //!         lists of junctions and connectors created and deleted
         //!         during hyperedge improvement.
         //!
-        //! This method will only return information once the router has
-        //! processed the transaction.  You should read this information 
-        //! before processTransaction() is called again.
+        //! The lists describe the last call to processTransaction().  They,
+        //! and every object in them, stay valid until processTransaction()
+        //! is called again.
         //!
-        //! After calling this you should no longer refer to any of the
-        //! objects in the "deleted" lists --- the router will delete these 
-        //! and free their memory at its convenience.
+        //! Treat objects in the "deleted" lists as deleted: until the next
+        //! processTransaction() you may still compare their pointers and
+        //! read their id(), but do not call any other method on them, and
+        //! do not delete them yourself.  The router frees them during the
+        //! next processTransaction().
         //!
-        //! @param  index  The index of the hyperedge to return junctions for.
+        //! Indexes start again from 0 in each transaction, so an index is
+        //! only meaningful right after the transaction that rerouted its
+        //! hyperedge.  An index out of range (for example after a later
+        //! transaction that rerouted nothing, or before any transaction)
+        //! is a programming error: debug builds fail an assertion, and
+        //! release builds print a warning to stderr and return empty
+        //! lists.
+        //!
+        //! @param  index  The index of the hyperedge to return junctions for,
+        //!                as returned by registerHyperedgeForRerouting()
+        //!                before the last processTransaction().
         //! @return A HyperedgeNewAndDeletedObjectLists containing lists of 
         //!         junctions and connectors created and deleted.
         //!
@@ -200,6 +212,8 @@ class AVOID_EXPORT HyperedgeRerouter
         ConnRefSet calcHyperedgeConnectors(void);
         // Called by Router during processTransaction().
         void performRerouting(void);
+        // Called by Router at the start of processTransaction().
+        void clearNewAndDeletedObjectLists(void);
         void outputInstanceToSVG(FILE *fp);
         bool findAttachedObjects(size_t index, ConnRef *connector,
                 JunctionRef *ignore, ConnRefSet& hyperedgeConns);

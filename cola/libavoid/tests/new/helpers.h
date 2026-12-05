@@ -17,6 +17,14 @@ inline bool compare_float(double x, double y, double epsilon = 0.001f) {
     return false;
 }
 
+// ---- Scenes --------------------------------------------------------------
+
+// Adds a pin of class `pinClass` at the centre of `shape`, visible in `dirs`.
+// libavoid decides whether the pin is exclusive: a pin visible in all
+// directions is not, other pins are. Call setExclusive() to change it.
+ShapeConnectionPin *addCentrePin(ShapeRef *shape, unsigned int pinClass,
+        ConnDirFlags dirs = ConnDirNone);
+
 // ---- Printing ------------------------------------------------------------
 
 // Significant digits that print any double exactly. Use it when routes are

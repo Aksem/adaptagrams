@@ -118,6 +118,12 @@ ConnRef::~ConnRef()
         abort();
     }
 
+    detachFromRouter();
+}
+
+
+void ConnRef::detachFromRouter(void)
+{
     m_router->m_conn_reroute_flags.removeConn(this);
 
     m_router->removeObjectFromQueuedActions(this);

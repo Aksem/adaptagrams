@@ -551,9 +551,10 @@ class AVOID_EXPORT Router {
         
         //! @brief Remove a connector from the router scene.
         //!
-        //! If the router is using transactions, then this action will occur
-        //! the next time Router::processTransaction() is called.  See
-        //! Router::setTransactionUse() for more information.
+        //! The connector is removed from the scene at once, and its memory
+        //! is freed the next time Router::processTransaction() is called,
+        //! or when the router is destroyed.  Calling this again for the
+        //! same connector before then has no effect.
         //!
         //! You should not use the connector reference again after this call.
         //! The router will handle freeing of the connector's memory.
@@ -749,13 +750,19 @@ class AVOID_EXPORT Router {
         //!         lists of junctions and connectors created and deleted
         //!         during hyperedge improvement.
         //!
-        //! This method will only return information once the router has
-        //! processed the transaction.  You should read and act on this 
-        //! information before processTransaction() is called again.
+        //! The lists describe the last call to processTransaction(), and are
+        //! empty if hyperedge improvement did not run in it.  They, and
+        //! every object in them, stay valid until processTransaction() is
+        //! called again.
         //!
-        //! After calling this you should no longer refer to any of the
-        //! objects in the "deleted" lists --- the router will delete these 
-        //! and free their memory at its convenience.
+        //! Treat objects in the "deleted" lists as deleted: until the next
+        //! processTransaction() you may still compare their pointers and
+        //! read their id(), but do not call any other method on them, and
+        //! do not delete them yourself.  The router frees them during the
+        //! next processTransaction().
+        //!
+        //! An object created and deleted in the same transaction may appear
+        //! in both a "new" and a "deleted" list.
         //!
         //! @return A HyperedgeNewAndDeletedObjectLists containing lists of 
         //!         junctions and connectors created and deleted.
