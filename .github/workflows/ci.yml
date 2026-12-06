@@ -75,6 +75,8 @@ jobs:
 
       - name: Build bindings(webassembly)
         if: runner.os == 'Linux'
+        env:
+          LIBAVOID_ALLOW_UNTAGGED: 1
         run: |
           # generate.py clones a tagged adaptagrams release into
           # build/adaptagrams unless it already exists. Put this commit's
