@@ -132,6 +132,11 @@ Router::~Router()
                 pendingConns.push_back(connector);
             }
         }
+        else if (it->type == ConnRemove)
+        {
+            // Deleted connectors not yet freed by a transaction.
+            pendingConns.push_back(it->conn());
+        }
     }
     actionList.clear();
     for (std::list<ConnRef *>::iterator it = pendingConns.begin();
@@ -348,6 +353,14 @@ void Router::deleteShape(ShapeRef *shape)
 
 void Router::deleteConnector(ConnRef *connector)
 {
+    ActionInfo remInfo(ConnRemove, connector);
+    if (find(actionList.begin(), actionList.end(), remInfo) !=
+            actionList.end())
+    {
+        // Already deleted and waiting to be freed.
+        return;
+    }
+
     std::pair<ConnEnd, ConnEnd> connector_connends =  connector->endpointConnEnds();
     int deleted_connector_src_shape_id = -1;
     if (connector_connends.first.shape()) {
@@ -359,9 +372,11 @@ void Router::deleteConnector(ConnRef *connector)
         deleted_connector_dst_shape_id = connector_connends.second.shape()->id();
     }
 
-    m_currently_calling_destructors = true;
-    delete connector;
-    m_currently_calling_destructors = false;
+    // Remove the connector from the scene now, but free it only at the start
+    // of the next transaction, so that the lists of objects deleted by
+    // hyperedge improvement and rerouting stay valid until then.
+    connector->detachFromRouter();
+    actionList.push_back(remInfo);
 
     // deleting connector can have impact on all existing edges, that are
     // near the deleted one. To avoid recalculating all edges, mark only those as changed,
@@ -706,6 +721,35 @@ void Router::processActions(void)
 
 bool Router::processTransaction(void)
 {
+    // Free the connectors deleted since the last transaction.  They were
+    // removed from the scene when they were deleted.
+    ConnRefList deletedConns;
+    for (ActionInfoList::iterator curr = actionList.begin();
+            curr != actionList.end(); )
+    {
+        if (curr->type == ConnRemove)
+        {
+            deletedConns.push_back(curr->conn());
+            curr = actionList.erase(curr);
+        }
+        else
+        {
+            ++curr;
+        }
+    }
+    m_currently_calling_destructors = true;
+    for (ConnRefList::iterator curr = deletedConns.begin();
+            curr != deletedConns.end(); ++curr)
+    {
+        delete *curr;
+    }
+    m_currently_calling_destructors = false;
+
+    // The lists of objects created and deleted by hyperedge improvement
+    // and rerouting describe the last transaction only.
+    m_hyperedge_improver.clear();
+    m_hyperedge_rerouter.clearNewAndDeletedObjectLists();
+
     // If SimpleRouting, then don't update here.
     if ((actionList.empty() && (m_hyperedge_rerouter.count() == 0) &&
          (m_settings_changes == false)) || SimpleRouting)
@@ -1058,7 +1102,6 @@ void Router::rerouteAndCallbackConnectors(void)
             improveHyperedgeRoutesMovingAddingAndDeletingJunctions);
     if (withMinorImprovements || withMajorImprovements)
     {
-        m_hyperedge_improver.clear();
         m_hyperedge_improver.execute(withMajorImprovements);
     }
 

@@ -45,8 +45,8 @@ ActionInfo::ActionInfo(ActionType t, ShapeRef *s, const Polygon& p, bool fM)
 
 ActionInfo::ActionInfo(ActionType t, ShapeRef *s)
     : type(t),
-      objPtr(s)
-
+      objPtr(s),
+      firstMove(false)
 {
     COLA_ASSERT((type == ShapeAdd) || (type == ShapeRemove) ||
             (type == ShapeMove));
@@ -56,7 +56,8 @@ ActionInfo::ActionInfo(ActionType t, ShapeRef *s)
 ActionInfo::ActionInfo(ActionType t, JunctionRef *j, const Point& p)
     : type(t),
       objPtr(j),
-      newPosition(p)
+      newPosition(p),
+      firstMove(false)
 {
     COLA_ASSERT(type == JunctionMove);
 }
@@ -64,7 +65,8 @@ ActionInfo::ActionInfo(ActionType t, JunctionRef *j, const Point& p)
 
 ActionInfo::ActionInfo(ActionType t, JunctionRef *j)
     : type(t),
-      objPtr(j)
+      objPtr(j),
+      firstMove(false)
 {
     COLA_ASSERT((type == JunctionAdd) || (type == JunctionRemove) ||
             (type == JunctionMove));
@@ -72,15 +74,17 @@ ActionInfo::ActionInfo(ActionType t, JunctionRef *j)
 
 ActionInfo::ActionInfo(ActionType t, ConnRef *c)
     : type(t),
-      objPtr(c)
+      objPtr(c),
+      firstMove(false)
 {
-    COLA_ASSERT(type == ConnChange);
+    COLA_ASSERT((type == ConnChange) || (type == ConnRemove));
 }
 
 
 ActionInfo::ActionInfo(ActionType t, ShapeConnectionPin *p)
     : type(t),
-      objPtr(p)
+      objPtr(p),
+      firstMove(false)
 {
     COLA_ASSERT(type == ConnectionPinChange);
 }
@@ -108,7 +112,7 @@ ShapeRef *ActionInfo::shape(void) const
 
 ConnRef *ActionInfo::conn(void) const
 {
-    COLA_ASSERT(type == ConnChange);
+    COLA_ASSERT((type == ConnChange) || (type == ConnRemove));
     return (static_cast<ConnRef *> (objPtr));
 }
 
@@ -165,7 +169,7 @@ bool ActionInfo::operator<(const ActionInfo& rhs) const
         return type < rhs.type;
     }
 
-    if (type == ConnChange)
+    if ((type == ConnChange) || (type == ConnRemove))
     {
         return conn()->id() < rhs.conn()->id();
     }

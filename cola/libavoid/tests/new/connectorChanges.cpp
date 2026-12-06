@@ -22,12 +22,10 @@ protected:
         delete router;
     }
 
-    ShapeRef* addShape(Point topLeft, Point bottomRight, unsigned int shapeId, unsigned int connectionId, unsigned int connectionId2 = 0) {
+    ShapeRef* addShape(Point topLeft, Point bottomRight, unsigned int shapeId) {
         Rectangle shapeRectangle(topLeft, bottomRight);
         ShapeRef *shape = new ShapeRef(router, shapeRectangle, shapeId);
-        auto pin = new ShapeConnectionPin(shape, 100,
-                                          ATTACH_POS_CENTRE, ATTACH_POS_CENTRE, true, 0.0, ConnDirNone);
-        pin->setExclusive(false);
+        addCentrePin(shape, 100)->setExclusive(false);
         return shape;
     }
 
@@ -43,8 +41,8 @@ protected:
 
 TEST_F(ConnectorChangesRouter, RoutesAreUpdatedAfterDeletingConnector) {
     // add two edges between shapes, remove one and another one should be exactly at the center between shapes
-    ShapeRef *leftShape = addShape({ 100, 100 }, { 300, 300 }, 2, 5, 7);
-    ShapeRef *rightShape = addShape({ 400, 100 }, { 600, 300 }, 9, 10, 11);
+    ShapeRef *leftShape = addShape({ 100, 100 }, { 300, 300 }, 2);
+    ShapeRef *rightShape = addShape({ 400, 100 }, { 600, 300 }, 9);
 
     ConnRef *leftToMiddleConn = connectShapes(leftShape, 100, rightShape);
     ConnRef *rightToLeftConn = connectShapes(rightShape, 100, leftShape);

@@ -74,9 +74,21 @@ size_t HyperedgeRerouter::count(void) const
 HyperedgeNewAndDeletedObjectLists HyperedgeRerouter::newAndDeletedObjectLists(
         size_t index) const
 {
-    COLA_ASSERT(index <= count());
-
     HyperedgeNewAndDeletedObjectLists result;
+
+    // The registrations are cleared once the transaction is processed, so
+    // check the index against the results, not against count().  The four
+    // result vectors always have the same size.
+    const size_t reroutedCount = m_new_junctions_vector.size();
+    COLA_ASSERT(index < reroutedCount);
+    if (index >= reroutedCount)
+    {
+        err_printf("Warning: HyperedgeRerouter::newAndDeletedObjectLists(): "
+                "index %d is out of range; the last transaction rerouted "
+                "%d hyperedges.  Returning empty lists.\n",
+                (int) index, (int) reroutedCount);
+        return result;
+    }
 
     result.newJunctionList = m_new_junctions_vector[index];
     result.deletedJunctionList = m_deleted_junctions_vector[index];
@@ -84,6 +96,15 @@ HyperedgeNewAndDeletedObjectLists HyperedgeRerouter::newAndDeletedObjectLists(
     result.deletedConnectorList = m_deleted_connectors_vector[index];
 
     return result;
+}
+
+
+void HyperedgeRerouter::clearNewAndDeletedObjectLists(void)
+{
+    m_new_junctions_vector.clear();
+    m_deleted_junctions_vector.clear();
+    m_new_connectors_vector.clear();
+    m_deleted_connectors_vector.clear();
 }
 
 

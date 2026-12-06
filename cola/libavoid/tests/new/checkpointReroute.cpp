@@ -24,9 +24,7 @@ protected:
     ShapeRef* addShape(Point topLeft, Point bottomRight, unsigned int shapeId) {
         Rectangle shapeRectangle(topLeft, bottomRight);
         ShapeRef *shape = new ShapeRef(router, shapeRectangle, shapeId);
-        auto pin = new ShapeConnectionPin(shape, 100,
-                                          ATTACH_POS_CENTRE, ATTACH_POS_CENTRE, true, 0.0, ConnDirNone);
-        pin->setExclusive(false);
+        addCentrePin(shape, 100)->setExclusive(false);
         return shape;
     }
 

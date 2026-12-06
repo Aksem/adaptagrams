@@ -24,6 +24,13 @@ std::string routeToString(const Polygon& route, int precision)
     return s;
 }
 
+ShapeConnectionPin *addCentrePin(ShapeRef *shape, unsigned int pinClass,
+        ConnDirFlags dirs)
+{
+    return new ShapeConnectionPin(shape, pinClass,
+            ATTACH_POS_CENTRE, ATTACH_POS_CENTRE, true, 0.0, dirs);
+}
+
 bool routesEqual(const Polygon& a, const Polygon& b, double epsilon)
 {
     if (a.size() != b.size())

@@ -1,5 +1,19 @@
 # Changelog
 
+## [Unreleased]
+### Changed
+- libavoid: `Router::deleteConnector()` removes the connector from the scene at once, as before, but frees it at the start of the next `processTransaction()` (or in `~Router()`) instead of immediately. Calling it again for the same connector before then does nothing.
+- libavoid: `Router::newAndDeletedObjectListsFromHyperedgeImprovement()` and `HyperedgeRerouter::newAndDeletedObjectLists()` describe only the last `processTransaction()`. They used to keep the entries of an earlier transaction, some of them freed. The improvement lists are empty after a transaction in which hyperedge improvement did not run.
+- libavoid: `HyperedgeRerouter::newAndDeletedObjectLists(index)` accepts only an index returned by `registerHyperedgeForRerouting()` before the last `processTransaction()`. Any other index, for example one read after a later transaction that rerouted nothing, fails an assertion in debug builds, and prints a warning and returns empty lists in release builds.
+
+### Fixed
+- libavoid: the lists of objects created and deleted by hyperedge improvement and rerouting, and every object in them, are valid until the next `processTransaction()`, as documented. Connectors deleted by the improver or the rerouter were freed before the lists could be read, and deleted junctions were freed while the next transaction could still return them. ([#44](https://github.com/Aksem/adaptagrams/issues/44))
+- libavoid: `HyperedgeRerouter::newAndDeletedObjectLists(index)` checks `index` against the results of the last transaction. It checked against `count()`, which is 0 once the transaction has been processed, so the results of any hyperedge but the first failed the assertion.
+- libavoid: every `ActionInfo` constructor initialises `firstMove`. All but the shape-move constructor left it uninitialised (undefined behaviour), and a junction move read it to decide whether to reroute connectors when `PartialFeedback` and `PartialTime` are set.
+
+### Added
+- CMake: option `ADAPTAGRAMS_SANITIZE` builds everything with AddressSanitizer (LeakSanitizer included) and UndefinedBehaviorSanitizer, for GCC and Clang. CI runs the unit tests with it on Linux.
+
 ## [2.0.0] - 2026-12-03
 This release changes behaviour that existing code may rely on; see the items marked **Breaking**.
 

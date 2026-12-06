@@ -318,7 +318,7 @@ TEST(CheckpointDirectionsControl, PinConnDirUpLeavesTowardsSmallerY) {
     auto router = std::unique_ptr<Router>(new Router(OrthogonalRouting));
     Rectangle rect(Point(150, 150), Point(250, 250));
     ShapeRef *shape = new ShapeRef(router.get(), rect, 1);
-    new ShapeConnectionPin(shape, 1, ATTACH_POS_CENTRE, ATTACH_POS_CENTRE, true, 0.0, ConnDirUp);
+    addCentrePin(shape, 1, ConnDirUp);
     ConnRef *conn = new ConnRef(router.get(), ConnEnd(shape, 1), ConnEnd(Point(400, 400)));
     router->processTransaction();
 

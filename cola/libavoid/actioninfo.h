@@ -51,7 +51,10 @@ enum ActionType {
     JunctionAdd,
     JunctionRemove,
     ConnChange,
-    ConnectionPinChange
+    ConnectionPinChange,
+    // A connector already removed from the scene, to be freed at the start
+    // of the next transaction.
+    ConnRemove
 };
 
 typedef std::list<std::pair<unsigned int, ConnEnd> > ConnUpdateList;

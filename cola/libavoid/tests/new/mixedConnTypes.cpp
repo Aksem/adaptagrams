@@ -8,8 +8,6 @@
 
 using namespace Avoid;
 
-typedef std::pair<ShapeRef*, ShapeConnectionPin*> ShapeWithPin;
-
 class MixedConnTypes : public ::testing::Test {
 protected:
     void SetUp() override {
@@ -25,14 +23,11 @@ protected:
         delete router;
     }
 
-    ShapeWithPin addShape(Point topLeft, Point bottomRight, unsigned int shapeId, unsigned int connectionId, unsigned int connectionId2 = 0) {
+    ShapeRef* addShape(Point topLeft, Point bottomRight, unsigned int shapeId) {
         Rectangle shapeRectangle(topLeft, bottomRight);
         ShapeRef *shape = new ShapeRef(router, shapeRectangle, shapeId);
-        auto pin = new ShapeConnectionPin(shape, 100,
-                                          ATTACH_POS_CENTRE, ATTACH_POS_CENTRE, true, 0.0, ConnDirNone);
-        pin->setExclusive(false);
-        ShapeWithPin result(shape, pin);
-        return result;
+        addCentrePin(shape, 100)->setExclusive(false);
+        return shape;
     }
 
     ConnRef*  connectShapes(ShapeRef *shape1, unsigned int shape1ConnId, ShapeRef *shape2, ConnType connType) {
@@ -48,11 +43,11 @@ protected:
 
 TEST_F(MixedConnTypes, RoutesAreCorrectForPolylineInOrthogonal) {
     // add two edges between shapes, remove one and another one should be exactly at the center between shapes
-    ShapeWithPin leftShapeWithPin = addShape({ 100, 100 }, { 300, 300 }, 2, 5, 7);
-    ShapeWithPin rightShapeWithPin = addShape({ 400, 400 }, { 600, 600 }, 9, 10, 11);
+    ShapeRef *leftShape = addShape({ 100, 100 }, { 300, 300 }, 2);
+    ShapeRef *rightShape = addShape({ 400, 400 }, { 600, 600 }, 9);
 
-    ConnRef *leftToRightConn = connectShapes(leftShapeWithPin.first, 100, rightShapeWithPin.first, ConnType::ConnType_Orthogonal);
-    ConnRef *rightToLeftConn = connectShapes(rightShapeWithPin.first, 100, leftShapeWithPin.first, ConnType::ConnType_PolyLine);
+    ConnRef *leftToRightConn = connectShapes(leftShape, 100, rightShape, ConnType::ConnType_Orthogonal);
+    ConnRef *rightToLeftConn = connectShapes(rightShape, 100, leftShape, ConnType::ConnType_PolyLine);
 
     router->processTransaction();
     router->deleteConnector(rightToLeftConn);

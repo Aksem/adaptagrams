@@ -41,8 +41,7 @@ protected:
             new ShapeConnectionPin(childShape, connectionId2, 0, 56, false, 0, ConnDirLeft);
             new ShapeConnectionPin(childShape, connectionId2, 200, 56, false, 0, ConnDirRight);
         }
-        new ShapeConnectionPin(childShape, CONNECTIONPIN_CENTRE,
-                               ATTACH_POS_CENTRE, ATTACH_POS_CENTRE, true, 0.0, ConnDirAll);
+        addCentrePin(childShape, CONNECTIONPIN_CENTRE, ConnDirAll);
         return childShape;
     }
 
