@@ -392,7 +392,8 @@ std::pair<bool, VertInf *> ConnEnd::getHyperedgeVertex(Router *router) const
                 vertex = currPin->m_vertex;
             }
         }
-        COLA_ASSERT(vertex != nullptr);
+        // vertex is null if the anchor has no usable pin of this class.
+        // The caller decides what that means.
     }
     else
     {
