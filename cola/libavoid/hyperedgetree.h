@@ -32,6 +32,7 @@
 #include <utility>
 
 #include "libavoid/geomtypes.h"
+#include "libavoid/hyperedge.h"
 
 //#define MAJOR_HYPEREDGE_IMPROVEMENT_DEBUG
 
@@ -74,7 +75,8 @@ struct HyperedgeTreeNode
     void spliceEdgesFrom(HyperedgeTreeNode *oldNode);
     void writeEdgesToConns(HyperedgeTreeEdge *ignored, size_t pass);
     void addConns(HyperedgeTreeEdge *ignored, Router *router, 
-            ConnRefList& oldConns, ConnRef *conn);
+            ConnRefList& oldConns, const VertexConnEndMap& terminalConnEnds,
+            ConnRef *conn);
     void updateConnEnds(HyperedgeTreeEdge *ignored, bool forward,
             ConnRefList& changedConns);
     void listJunctionsAndConnectors(HyperedgeTreeEdge *ignored,
@@ -111,7 +113,7 @@ struct HyperedgeTreeEdge
             JunctionSet &treeRoots);
     void writeEdgesToConns(HyperedgeTreeNode *ignored, size_t pass);
     void addConns(HyperedgeTreeNode *ignored, Router *router,
-            ConnRefList& oldConns);
+            ConnRefList& oldConns, const VertexConnEndMap& terminalConnEnds);
     void updateConnEnds(HyperedgeTreeNode *ignored, bool forward,
             ConnRefList& changedConns);
     void disconnectEdge(void);

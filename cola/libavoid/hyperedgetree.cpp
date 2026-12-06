@@ -143,7 +143,8 @@ void HyperedgeTreeNode::writeEdgesToConns(HyperedgeTreeEdge *ignored,
 // appropriate ConnEnds for each connector.
 //
 void HyperedgeTreeNode::addConns(HyperedgeTreeEdge *ignored, Router *router,
-        ConnRefList& oldConns, ConnRef *conn)
+        ConnRefList& oldConns, const VertexConnEndMap& terminalConnEnds,
+        ConnRef *conn)
 {
     // If no connector is set, then we must be starting off at a junction.
     COLA_ASSERT(conn || junction);
@@ -173,7 +174,7 @@ void HyperedgeTreeNode::addConns(HyperedgeTreeEdge *ignored, Router *router,
             (*curr)->conn = conn;
             
             // Continue recursive traversal.
-            (*curr)->addConns(this, router, oldConns);
+            (*curr)->addConns(this, router, oldConns, terminalConnEnds);
         }
     }
 }
@@ -578,20 +579,20 @@ void HyperedgeTreeEdge::writeEdgesToConns(HyperedgeTreeNode *ignored,
 // appropriate ConnEnds for each connector.
 //
 void HyperedgeTreeEdge::addConns(HyperedgeTreeNode *ignored, Router *router,
-        ConnRefList& oldConns)
+        ConnRefList& oldConns, const VertexConnEndMap& terminalConnEnds)
 {
     COLA_ASSERT(conn != nullptr);
     HyperedgeTreeNode *endNode = nullptr;
     if (ends.first && (ends.first != ignored))
     {
         endNode = ends.first;
-        ends.first->addConns(this, router, oldConns, conn);
+        ends.first->addConns(this, router, oldConns, terminalConnEnds, conn);
     }
 
     if (ends.second && (ends.second != ignored))
     {
         endNode = ends.second;
-        ends.second->addConns(this, router, oldConns, conn);
+        ends.second->addConns(this, router, oldConns, terminalConnEnds, conn);
     }
 
     if (endNode->finalVertex)
@@ -609,6 +610,19 @@ void HyperedgeTreeEdge::addConns(HyperedgeTreeNode *ignored, Router *router,
             if (result)
             {
                 break;
+            }
+        }
+        if (!result)
+        {
+            // A hyperedge registered as a list of terminals has no old
+            // connectors, so use the ConnEnd that the terminal was
+            // registered with.
+            VertexConnEndMap::const_iterator found =
+                    terminalConnEnds.find(endNode->finalVertex);
+            if (found != terminalConnEnds.end())
+            {
+                connend = found->second;
+                result = true;
             }
         }
         if (result)

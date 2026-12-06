@@ -198,6 +198,7 @@ if (BUILD_TESTING)
         checkpointDirections
         vpsc
         hyperedgeObjectLists
+        hyperedgeRerouterRegistrations
     )
     foreach(TEST_CASE IN LISTS NEW_TEST_CASES)
         set(TARGET_NAME "")

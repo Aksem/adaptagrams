@@ -322,6 +322,10 @@ void Router::addShape(ShapeRef *shape)
 
 void Router::deleteShape(ShapeRef *shape)
 {
+    // The router frees the shape in the next processTransaction(), before
+    // hyperedge rerouting would read it.
+    m_hyperedge_rerouter.objectDeleted(shape);
+
     // There shouldn't be add events events for the same shape already 
     // in the action list.
     // XXX: Possibly we could handle this by ordering them intelligently.
@@ -795,6 +799,9 @@ void Router::addJunction(JunctionRef *junction)
 
 void Router::deleteJunction(JunctionRef *junction)
 {
+    // As in deleteShape().
+    m_hyperedge_rerouter.objectDeleted(junction);
+
     // There shouldn't be add events events for the same junction already 
     // in the action list.
     // XXX: Possibly we could handle this by ordering them intelligently.

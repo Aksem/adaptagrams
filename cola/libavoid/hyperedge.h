@@ -30,15 +30,18 @@
 
 #include <cstdio>
 #include <list>
+#include <map>
 #include <vector>
 #include <set>
 
 #include "libavoid/dllexport.h"
+#include "libavoid/connend.h"
 
 namespace Avoid {
 
 class ConnRef;
 class JunctionRef;
+class Obstacle;
 class Router;
 class ConnEnd;
 class VertInf;
@@ -55,6 +58,9 @@ typedef std::list<JunctionRef *> JunctionRefList;
 typedef std::list<VertInf *> VertexList;
 typedef std::set<ConnRef *> ConnRefSet;
 typedef std::set<VertInf *> VertexSet;
+// The ConnEnd that a hyperedge terminal was registered with, by the
+// vertex it was resolved to.
+typedef std::map<VertInf *, ConnEnd> VertexConnEndMap;
 
 typedef std::vector<JunctionRef *> JunctionRefVector;
 typedef std::vector<ConnEndList> ConnEndListVector;
@@ -140,6 +146,15 @@ class AVOID_EXPORT HyperedgeRerouter
         //! @brief  Registers a hyperedge to be fully rerouted the next time
         //!         the router processes a transaction.
         //!
+        //! The new connectors are attached to the given ConnEnds.  A list
+        //! with fewer than three distinct terminals is not a hyperedge: it
+        //! is ignored with a warning, as an invalid hyperedge registered by
+        //! junction is.  Terminals are distinct if they resolve to different
+        //! vertices, so ConnEnds on the same shape pin or at the same point
+        //! count once.  Terminals in a shape pin class that the shape
+        //! doesn't have are a caller error: debug builds fail an assertion,
+        //! and release builds print a warning and ignore the hyperedge.
+        //!
         //! @param[in] terminals  The ConnEnds that form the endpoints of the
         //!                       hyperedge.
         //! @return An index that can be used to request information on the
@@ -155,6 +170,11 @@ class AVOID_EXPORT HyperedgeRerouter
         //! hyperedge.  These endpoints will then be used for the rerouting.
         //! The junctions and connectors forming the old route will be
         //! deleted.
+        //!
+        //! A hyperedge that is invalid (no junction has more than two
+        //! connectors) is ignored, and its connectors are routed as normal
+        //! ones.  If several registrations in the same transaction reach the
+        //! same hyperedge, only the first is rerouted.
         //!
         //! @param[in] junction  One of the junctions that forms the
         //!                      hyperedge.
@@ -176,6 +196,14 @@ class AVOID_EXPORT HyperedgeRerouter
         //! read their id(), but do not call any other method on them, and
         //! do not delete them yourself.  The router frees them during the
         //! next processTransaction().
+        //!
+        //! A registration that can't be rerouted has empty lists, and
+        //! processTransaction() prints a warning about it.  This is not an
+        //! error: it happens for an invalid hyperedge, a hyperedge
+        //! registered twice (all but the first registration), and a
+        //! registration whose junction, terminal shape, or hyperedge
+        //! contents were deleted with Router::deleteJunction() or
+        //! Router::deleteShape() before the transaction.
         //!
         //! Indexes start again from 0 in each transaction, so an index is
         //! only meaningful right after the transaction that rerouted its
@@ -215,6 +243,9 @@ class AVOID_EXPORT HyperedgeRerouter
         // Called by Router at the start of processTransaction().
         void clearNewAndDeletedObjectLists(void);
         void outputInstanceToSVG(FILE *fp);
+        // Called by Router::deleteShape() and Router::deleteJunction().
+        void objectDeleted(const Obstacle *obstacle);
+        static bool hyperedgeUses(JunctionRef *root, const Obstacle *obstacle);
         bool findAttachedObjects(size_t index, ConnRef *connector,
                 JunctionRef *ignore, ConnRefSet& hyperedgeConns);
         bool findAttachedObjects(size_t index, JunctionRef *junction,
@@ -228,6 +259,11 @@ class AVOID_EXPORT HyperedgeRerouter
         ConnRefListVector m_new_connectors_vector;
         ConnRefListVector m_deleted_connectors_vector;
         VertexSetVector m_terminal_vertices_vector;
+        // Per registration: the registered ConnEnd of each terminal vertex.
+        std::vector<VertexConnEndMap> m_terminal_connends_vector;
+        // Per registration: true if an object it uses was deleted before the
+        // transaction was processed.
+        std::vector<bool> m_dropped_vector;
         VertexList m_added_vertices;
 };
 
