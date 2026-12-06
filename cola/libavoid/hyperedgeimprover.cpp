@@ -25,6 +25,9 @@
 #include <algorithm>
 #include <sstream>
 #include <iomanip>
+#include <list>
+#include <set>
+#include <vector>
 
 #include "libavoid/router.h"
 #include "libavoid/shape.h"
@@ -261,6 +264,55 @@ static bool CmpHyperedgeSegmentDirOrder(const ShiftSegment *lhsSuper,
     return fabs(lhs->balanceCount()) > fabs(rhs->balanceCount());
 }
 #endif
+
+
+// Frees every hyperedge tree that has a junction in treeJunctions, including
+// the trees of cyclic hyperedges, which execute() skips but doesn't free
+// separately (issue #50).  Each tree keeps at least one of its junctions in
+// the map until the end of execute(): coalescing two junctions merges one
+// node into the other junction's node, and moving a junction updates its
+// entry.  So starting from every entry reaches every node.
+// HyperedgeTreeNode::deleteEdgesExcept() can't be used here: it doesn't
+// track visited nodes, and recurses without end on a tree with a cycle.
+static void deleteHyperedgeTrees(
+        const JunctionHyperedgeTreeNodeMap& treeJunctions)
+{
+    std::set<HyperedgeTreeNode *> nodes;
+    std::set<HyperedgeTreeEdge *> edges;
+    std::vector<HyperedgeTreeNode *> toVisit;
+    for (JunctionHyperedgeTreeNodeMap::const_iterator curr =
+            treeJunctions.begin(); curr != treeJunctions.end(); ++curr)
+    {
+        toVisit.push_back(curr->second);
+    }
+    while ( ! toVisit.empty())
+    {
+        HyperedgeTreeNode *node = toVisit.back();
+        toVisit.pop_back();
+        if ( ! nodes.insert(node).second)
+        {
+            continue;
+        }
+        for (std::list<HyperedgeTreeEdge *>::iterator curr =
+                node->edges.begin(); curr != node->edges.end(); ++curr)
+        {
+            HyperedgeTreeEdge *edge = *curr;
+            if (edges.insert(edge).second)
+            {
+                if (edge->ends.first)
+                {
+                    toVisit.push_back(edge->ends.first);
+                }
+                if (edge->ends.second)
+                {
+                    toVisit.push_back(edge->ends.second);
+                }
+            }
+        }
+    }
+    for_each(edges.begin(), edges.end(), delete_object());
+    for_each(nodes.begin(), nodes.end(), delete_object());
+}
 
 
 // Constructor.
@@ -812,6 +864,14 @@ void HyperedgeImprover::execute(bool canMakeMajorChanges)
             continue;
         }
 
+        // A route of fewer than two points adds no edge to the tree.  Such a
+        // route can be set with setFixedRoute(), and the rerouter can write
+        // one (issue #51).  Allocate nodes for its ends that aren't
+        // junctions only when they will be linked into the tree, or they
+        // would never be freed.
+        PolyLine& route = connRef->displayRoute();
+        const bool routeHasEdges = (route.size() >= 2);
+
         bool seenFront = (m_hyperedge_tree_junctions.find(jFront) !=
                 m_hyperedge_tree_junctions.end());
         bool seenBack = (m_hyperedge_tree_junctions.find(jBack) !=
@@ -835,7 +895,7 @@ void HyperedgeImprover::execute(bool canMakeMajorChanges)
                 nodeFront = m_hyperedge_tree_junctions[jFront];
             }
         }
-        else
+        else if (routeHasEdges)
         {
             nodeFront = new HyperedgeTreeNode();
         }
@@ -855,12 +915,11 @@ void HyperedgeImprover::execute(bool canMakeMajorChanges)
                 nodeBack = m_hyperedge_tree_junctions[jBack];
             }
         }
-        else
+        else if (routeHasEdges)
         {
             nodeBack = new HyperedgeTreeNode();
         }
 
-        PolyLine& route = connRef->displayRoute();
         HyperedgeTreeNode *prev = nullptr;
         for (unsigned int i = 1; i < route.size(); ++i)
         {
@@ -994,14 +1053,7 @@ void HyperedgeImprover::execute(bool canMakeMajorChanges)
     writeHyperedgeSegmentsBackToConnPaths();
 
     // Free HyperedgeTree structure.
-    for (JunctionSet::iterator curr = m_hyperedge_tree_roots.begin();
-            curr != m_hyperedge_tree_roots.end(); ++curr)
-    {
-        HyperedgeTreeNode *node = m_hyperedge_tree_junctions[*curr];
-
-        node->deleteEdgesExcept(nullptr);
-        delete node;
-    }
+    deleteHyperedgeTrees(m_hyperedge_tree_junctions);
 
     // Tell the router that we are deleting the objects used for the
     // previous path for the hyperedge.

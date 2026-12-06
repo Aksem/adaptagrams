@@ -162,9 +162,6 @@ TEST_F(HyperedgeObjectLists, ListsAreEmptyAfterTransactionWithoutImprovement) {
 }
 
 TEST_F(HyperedgeObjectLists, ReroutingListsAreReadableAfterTransaction) {
-    // Hyperedge improvement isn't needed here, and leaks
-    // HyperedgeTreeNodes in this scene.
-    router->setRoutingOption(improveHyperedgeRoutesMovingJunctions, false);
     JunctionRef *first = addStar(0);
     JunctionRef *second = addStar(400);
     router->processTransaction();
@@ -195,7 +192,6 @@ using HyperedgeObjectListsDeathTest = HyperedgeObjectLists;
 
 TEST_F(HyperedgeObjectListsDeathTest,
         ReroutingListsRejectIndexAfterTransactionWithoutRerouting) {
-    router->setRoutingOption(improveHyperedgeRoutesMovingJunctions, false);
     JunctionRef *star = addStar(0);
     router->processTransaction();
 

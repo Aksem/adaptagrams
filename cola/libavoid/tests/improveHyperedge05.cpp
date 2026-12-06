@@ -127,6 +127,7 @@ void test()
 	router0->processTransaction();
 	
 	outputDiagram(router0);
+	delete router0;
 	return;	
 /*
         // INCORRECT
