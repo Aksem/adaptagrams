@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" viewBox="23 365 633 541">
+<g inkscape:groupmode="layer" inkscape:label="ShapesRect">
+<rect id="rect-4" x="479" y="381" width="134" height="138" style="stroke-width: 1px; stroke: black; fill: grey; stroke-opacity: 0.5; fill-opacity: 0.4;" />
+<rect id="rect-3" x="108" y="451" width="208" height="114" style="stroke-width: 1px; stroke: black; fill: grey; stroke-opacity: 0.5; fill-opacity: 0.4;" />
+<rect id="rect-2" x="433" y="637" width="207" height="137" style="stroke-width: 1px; stroke: black; fill: grey; stroke-opacity: 0.5; fill-opacity: 0.4;" />
+<rect id="rect-1" x="39" y="775" width="207" height="115" style="stroke-width: 1px; stroke: black; fill: grey; stroke-opacity: 0.5; fill-opacity: 0.4;" />
+</g>
+<g inkscape:groupmode="layer" inkscape:label="DisplayConnectors">
+<path id="disp-6" d="M 246 810 L 392 810 L 392 485 L 479 485 " style="fill: none; stroke: black; stroke-width: 1px;" />
+<path id="disp-5" d="M 316 485 L 380 485 L 380 462 L 479 462 " style="fill: none; stroke: black; stroke-width: 1px;" />
+</g>
+</svg>
