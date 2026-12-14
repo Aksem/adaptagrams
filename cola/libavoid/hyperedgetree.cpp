@@ -533,12 +533,15 @@ void HyperedgeTreeEdge::writeEdgesToConns(HyperedgeTreeNode *ignored,
                     // If may be that the hyperedge has an extra segment or
                     // two leading to the centre dummy pin used for connection 
                     // pin routing.  If so, remove these points from the
-                    // resulting route.
-                    conn->m_display_route.ps.pop_back();
-                    if (prevNode->point == nextNode->point)
+                    // resulting route.  For a centre pin the dummy and the
+                    // pin share a point: remove only repeated points, and
+                    // keep at least two, as for any zero-length route.
+                    std::vector<Point>& ps = conn->m_display_route.ps;
+                    ps.pop_back();
+                    while ((ps.size() > 2) &&
+                            (ps[ps.size() - 1] == ps[ps.size() - 2]))
                     {
-                        // Duplicated dummy point.  Remove second one.
-                        conn->m_display_route.ps.pop_back();
+                        ps.pop_back();
                     }
                 }
             }

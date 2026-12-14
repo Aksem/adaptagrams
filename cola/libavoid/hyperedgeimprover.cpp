@@ -865,10 +865,9 @@ void HyperedgeImprover::execute(bool canMakeMajorChanges)
         }
 
         // A route of fewer than two points adds no edge to the tree.  Such a
-        // route can be set with setFixedRoute(), and the rerouter can write
-        // one (issue #51).  Allocate nodes for its ends that aren't
-        // junctions only when they will be linked into the tree, or they
-        // would never be freed.
+        // route can be set with setFixedRoute().  Allocate nodes for its ends
+        // that aren't junctions only when they will be linked into the tree,
+        // or they would never be freed.
         PolyLine& route = connRef->displayRoute();
         const bool routeHasEdges = (route.size() >= 2);
 

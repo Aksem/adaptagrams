@@ -426,7 +426,9 @@ class AVOID_EXPORT ConnRef
         //! prevent routing, or when obstacles completely block all
         //! paths), the router falls back to a direct straight-line
         //! route between the endpoints, and this method will return
-        //! false.
+        //! false.  A connector that HyperedgeRerouter creates has a
+        //! valid route if the rerouted hyperedge joins all its
+        //! terminals.
         //!
         //! @note   The result is only meaningful after a call to
         //!         Router::processTransaction().

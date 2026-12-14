@@ -80,6 +80,12 @@ class MinimumTerminalSpanningTree
         void setDebuggingOutput(FILE *fp, unsigned int counter);
         HyperedgeTreeNode *rootJunction(void) const;
 
+        // After constructInterleaved(): whether the tree joins every
+        // terminal.  It doesn't when a terminal can't be reached; debug
+        // builds then fail an assertion in constructInterleaved(), and
+        // release builds keep the tree of the terminals that were joined.
+        bool joinedAllTerminals(void) const;
+
     private:
         void buildHyperedgeTreeToRoot(VertInf *curr, 
                 HyperedgeTreeNode *prevNode, VertInf *prevVert, 
@@ -96,6 +102,34 @@ class MinimumTerminalSpanningTree
         void removeInvalidBridgingEdges(void);
         void commitToBridgingEdge(EdgeInf *e);
         bool connectsWithoutBend(VertInf *oldLeaf, VertInf *newLeaf);
+
+        // The tree is searched over two vertices for each point of the
+        // orthogonal visibility graph: the real vertex and its dimension
+        // change partner, created by orthogonalPartner() and joined to it by
+        // an edge that costs the bend penalty.  A path that turns at the
+        // point passes through the partner.  Returns the real vertex for
+        // either of them.
+        VertInf *realVertex(VertInf *vert) const;
+
+        // Whether `vert`, or its real vertex, is a connection pin vertex.
+        bool isConnectionPinVertex(VertInf *vert) const;
+
+        // A connection pin vertex, or the dummy vertex that joins a pin
+        // connection end to its pins.  Both lie inside the terminal's shape:
+        // a path may use them only to reach that terminal, as in ConnRef
+        // routing (see AStarPathPrivate::search()).
+        bool isTerminalPinVertex(VertInf *vert) const;
+
+        // Whether `vert`, or its real vertex, is a pin vertex of a terminal
+        // already joined to the tree (see closedVertices).
+        bool isClosed(VertInf *vert) const;
+
+        // Called for each vertex as it joins the tree.  If `vert` is a
+        // terminal pin vertex, closes it: it is removed from `terminals`, so
+        // the forest no longer grows from it, and no bridging edge may end
+        // at it.
+        void closeIfTerminalPinVertex(VertInf *vert);
+
         LayeredOrthogonalEdgeList getOrthogonalEdgesFromVertex(VertInf *vert, 
                 VertInf *prev);
         VertInf *orthogonalPartner(VertInf *vert, double penalty = 0);
@@ -106,6 +140,9 @@ class MinimumTerminalSpanningTree
         bool isOrthogonal;
         std::set<VertInf *> terminals;
         std::set<VertInf *> origTerminals;
+        // Terminal pin vertices (real vertices only) that have joined the
+        // tree.  They neither grow the forest nor end bridging edges.
+        std::set<VertInf *> closedVertices;
         JunctionHyperedgeTreeNodeMap *hyperedgeTreeJunctions;
 
         VertexNodeMap nodes;

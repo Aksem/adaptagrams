@@ -101,6 +101,14 @@ HyperedgeTreeNode *MinimumTerminalSpanningTree::rootJunction(void) const
 }
 
 
+bool MinimumTerminalSpanningTree::joinedAllTerminals(void) const
+{
+    // Each bridging edge merges two trees and drops the root of one of them
+    // from origTerminals.
+    return origTerminals.size() == 1;
+}
+
+
 void MinimumTerminalSpanningTree::makeSet(VertInf *vertex)
 {
     VertexSet newSet;
@@ -188,7 +196,22 @@ void MinimumTerminalSpanningTree::buildHyperedgeTreeToRoot(VertInf *currVert,
         return;
     }
 
-    COLA_ASSERT(currVert != nullptr);
+    if (currVert == nullptr)
+    {
+        // prevVert ends the bridging edge and is the root of its tree: a
+        // terminal that no bridging edge has joined yet, since a vertex
+        // already in the hyperedge would have made prevNode a junction.  A
+        // hyperedge registered as a list of terminals has pin vertices as
+        // terminals, and the tree of another terminal can reach a pin's
+        // neighbour before the pin's own tree does.  Mark the node as the
+        // terminal, as the loop below does at the root.
+        prevNode->finalVertex = prevVert;
+        if (prevVert->id.isDummyPinHelper())
+        {
+            prevNode->isPinDummyEndpoint = true;
+        }
+        return;
+    }
 
     // This method follows branches in a shortest path tree back to the
     // root, generating hyperedge tree nodes and branches as it goes.
@@ -249,6 +272,41 @@ void MinimumTerminalSpanningTree::buildHyperedgeTreeToRoot(VertInf *currVert,
 }
 
 
+VertInf *MinimumTerminalSpanningTree::realVertex(VertInf *vert) const
+{
+    if ((vert->id == dimensionChangeVertexID) && vert->m_orthogonalPartner)
+    {
+        return vert->m_orthogonalPartner;
+    }
+    return vert;
+}
+
+bool MinimumTerminalSpanningTree::isConnectionPinVertex(VertInf *vert) const
+{
+    return realVertex(vert)->id.isConnectionPin();
+}
+
+bool MinimumTerminalSpanningTree::isTerminalPinVertex(VertInf *vert) const
+{
+    return isConnectionPinVertex(vert) ||
+            realVertex(vert)->id.isDummyPinHelper();
+}
+
+bool MinimumTerminalSpanningTree::isClosed(VertInf *vert) const
+{
+    return closedVertices.count(realVertex(vert)) > 0;
+}
+
+void MinimumTerminalSpanningTree::closeIfTerminalPinVertex(VertInf *vert)
+{
+    if (isTerminalPinVertex(vert))
+    {
+        closedVertices.insert(realVertex(vert));
+        terminals.erase(vert);
+    }
+}
+
+
 VertInf **MinimumTerminalSpanningTree::resetDistsForPath(VertInf *currVert, VertInf **newRootVertPtr)
 {
     COLA_ASSERT(currVert != nullptr);
@@ -259,6 +317,7 @@ VertInf **MinimumTerminalSpanningTree::resetDistsForPath(VertInf *currVert, Vert
     {
         if (currVert->sptfDist == 0)
         {
+            closeIfTerminalPinVertex(currVert);
             VertInf **oldTreeRootPtr = currVert->treeRootPointer();
             // We've reached a junction, so stop.
             rewriteRestOfHyperedge(currVert, newRootVertPtr);
@@ -269,6 +328,7 @@ VertInf **MinimumTerminalSpanningTree::resetDistsForPath(VertInf *currVert, Vert
         currVert->setTreeRootPointer(newRootVertPtr);
 
         terminals.insert(currVert);
+        closeIfTerminalPinVertex(currVert);
 
         currVert = currVert->pathNext;
     }
@@ -555,7 +615,8 @@ void MinimumTerminalSpanningTree::removeInvalidBridgingEdges()
         bool valid = (ends.first->treeRoot() != ends.second->treeRoot()) &&
                 ends.first->treeRoot() && ends.second->treeRoot() &&
                 (origTerminals.find(ends.first->treeRoot()) != origTerminals.end()) &&
-                (origTerminals.find(ends.second->treeRoot()) != origTerminals.end());
+                (origTerminals.find(ends.second->treeRoot()) != origTerminals.end()) &&
+                !isClosed(ends.first) && !isClosed(ends.second);
         if (!valid)
         {
             // This is an invalid edge, don't copy it to beHeapNew.
@@ -740,6 +801,36 @@ void MinimumTerminalSpanningTree::constructInterleaved(void)
             // Don't do anything more here if this is an intra-tree edge that
             // would just bridge branches of the same tree.
             if (u->treeRoot() == v->treeRoot())
+            {
+                continue;
+            }
+
+            // A joined terminal's pin and dummy vertices end no bridging
+            // edge, and another terminal's tree can't grow into a pin: either
+            // would take the hyperedge through the terminal's shape.
+            if (isClosed(v))
+            {
+                continue;
+            }
+            // An edge between two different pins is never used, to grow a
+            // tree or to bridge two.  The visibility graph has it only for a
+            // connector from one pin to the other (see
+            // generateVisibilityEdgesFromBreakpointSet() in orthogonal.cpp).
+            // A hyperedge path along it joins two terminals at their pins,
+            // where no other terminal may join (see closedVertices), so the
+            // other terminals could never be joined.  Each pin also has an
+            // edge to the shape side past the other pin, which the tree uses
+            // instead.
+            if (isConnectionPinVertex(u) && isConnectionPinVertex(v) &&
+                    (realVertex(u) != realVertex(v)))
+            {
+                continue;
+            }
+            // A pin vertex v that no tree has reached yet is entered only
+            // from its terminal's dummy, or from the pin itself, through its
+            // bend vertex.
+            if ((v->treeRoot() == nullptr) && isTerminalPinVertex(v) &&
+                    !isTerminalPinVertex(u))
             {
                 continue;
             }
@@ -1064,9 +1155,9 @@ void MinimumTerminalSpanningTree::commitToBridgingEdge(EdgeInf *e)
     {
         VertInf *v = vHeap[i];
 
-        if ((v->treeRoot() == nullptr))
+        if ((v->treeRoot() == nullptr) || isClosed(v))
         {
-            // This is an orphaned vertex.
+            // This is an orphaned or closed vertex.
             continue;
         }
 

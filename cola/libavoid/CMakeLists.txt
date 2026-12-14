@@ -191,6 +191,7 @@ if (BUILD_TESTING)
         hyperedgeObjectLists
         hyperedgeRerouterRegistrations
         hyperedgeImproverLeaks
+        hyperedgeRerouterRoutes
     )
     foreach(TEST_CASE IN LISTS NEW_TEST_CASES)
         set(TARGET_NAME "")

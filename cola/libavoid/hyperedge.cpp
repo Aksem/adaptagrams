@@ -528,6 +528,23 @@ void HyperedgeRerouter::performRerouting(void)
             treeRoot->writeEdgesToConns(nullptr, pass);
         }
 
+        // The new routes are valid if the tree joins every terminal.  It
+        // doesn't when a terminal can't be reached: debug builds have
+        // already failed an assertion in constructInterleaved(), and release
+        // builds get here with the tree of the terminals that were joined,
+        // so its connectors keep hasValidRoute() false.  The reroute flag
+        // stays set from the constructor: like every orthogonal connector,
+        // these are routed again by the next transaction.
+        if (mtst.joinedAllTerminals())
+        {
+            for (ConnRefList::iterator curr =
+                    m_new_connectors_vector[i].begin();
+                    curr != m_new_connectors_vector[i].end(); ++curr)
+            {
+                (*curr)->m_has_valid_route = true;
+            }
+        }
+
         // Tell the router that we are deleting the objects used for the
         // previous path for the hyperedge.
         for (ConnRefList::iterator curr = 
