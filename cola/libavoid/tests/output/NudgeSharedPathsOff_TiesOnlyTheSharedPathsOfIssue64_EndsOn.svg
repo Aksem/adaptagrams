@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" viewBox="392 188 1196 648">
+<g inkscape:groupmode="layer" inkscape:label="ShapesRect">
+<rect id="rect-6" x="1220" y="556" width="40" height="64" style="stroke-width: 1px; stroke: black; fill: grey; stroke-opacity: 0.5; fill-opacity: 0.4;" />
+<rect id="rect-5" x="1448" y="336" width="108" height="112" style="stroke-width: 1px; stroke: black; fill: grey; stroke-opacity: 0.5; fill-opacity: 0.4;" />
+<rect id="rect-4" x="1252" y="336" width="64" height="124" style="stroke-width: 1px; stroke: black; fill: grey; stroke-opacity: 0.5; fill-opacity: 0.4;" />
+<rect id="rect-3" x="424" y="672" width="116" height="132" style="stroke-width: 1px; stroke: black; fill: grey; stroke-opacity: 0.5; fill-opacity: 0.4;" />
+<rect id="rect-2" x="920" y="220" width="148" height="220" style="stroke-width: 1px; stroke: black; fill: grey; stroke-opacity: 0.5; fill-opacity: 0.4;" />
+<rect id="rect-1" x="664" y="372" width="104" height="72" style="stroke-width: 1px; stroke: black; fill: grey; stroke-opacity: 0.5; fill-opacity: 0.4;" />
+</g>
+<g inkscape:groupmode="layer" inkscape:label="DisplayConnectors">
+<path id="disp-10" d="M 1252 436 L 1227.33 436 L 1227.33 484 L 1502 484 L 1502 448 " style="fill: none; stroke: black; stroke-width: 1px;" />
+<path id="disp-9" d="M 716 444 L 716 468 L 1227.33 468 L 1227.33 436 L 1252 436 " style="fill: none; stroke: black; stroke-width: 1px;" />
+<path id="disp-8" d="M 994 440 L 994 828 L 482 828 L 482 804 " style="fill: none; stroke: black; stroke-width: 1px;" />
+<path id="disp-7" d="M 716 444 L 716 468 L 994 468 L 994 440 " style="fill: none; stroke: black; stroke-width: 1px;" />
+</g>
+</svg>

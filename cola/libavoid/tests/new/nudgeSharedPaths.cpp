@@ -40,14 +40,12 @@ const Spacing kSpacings[] = { { 24, 8 }, { 10, 5 } };
 
 }  // namespace
 
-class NudgeSharedPaths : public testing::TestWithParam<NudgeParams> {
+// Scenes of shapes with non-exclusive pins, routed orthogonally.
+template <typename Param>
+class SharedPathsTest : public testing::TestWithParam<Param> {
 protected:
     void SetUp() override {
         router = new Router(OrthogonalRouting);
-        router->setRoutingOption(nudgeSharedPathsWithCommonEndPoint, std::get<0>(GetParam()));
-        router->setRoutingOption(nudgeOrthogonalSegmentsConnectedToShapes, std::get<1>(GetParam()));
-        router->setRoutingParameter(shapeBufferDistance, std::get<2>(GetParam()).buffer);
-        router->setRoutingParameter(idealNudgingDistance, std::get<2>(GetParam()).nudging);
     }
 
     void TearDown() override {
@@ -85,8 +83,48 @@ protected:
         }
     }
 
+    ConnRef *connect(ShapeRef *src, unsigned int srcPin, ShapeRef *dst,
+            unsigned int dstPin) {
+        return new ConnRef(router, ConnEnd(src, srcPin), ConnEnd(dst, dstPin));
+    }
+
+    // The scene of https://github.com/Aksem/libavoid-js/issues/54, reduced to
+    // the shapes, pins and connectors that https://github.com/Aksem/adaptagrams/issues/64
+    // needs. Shapes A, B and E each have a pin shared by two connectors.
+    std::vector<ConnRef *> addIssue64Scene() {
+        const unsigned int a = 1, b = 2, d = 3, e = 4, f = 5;
+        ShapeRef *shapeA = addShape(664, 372, 104, 72);
+        addPin(shapeA, a, 52, 72, ConnDirDown);
+        ShapeRef *shapeB = addShape(920, 220, 148, 220);
+        addPin(shapeB, b, 74, 220, ConnDirDown);
+        ShapeRef *shapeD = addShape(424, 672, 116, 132);
+        addPin(shapeD, d, 58, 132, ConnDirDown);
+        ShapeRef *shapeE = addShape(1252, 336, 64, 124);
+        addPin(shapeE, e, 0, 100, ConnDirLeft);
+        ShapeRef *shapeF = addShape(1448, 336, 108, 112);
+        addPin(shapeF, f, 54, 112, ConnDirDown);
+        addShape(1220, 556, 40, 64);  // G
+        return {
+            connect(shapeA, a, shapeB, b),
+            connect(shapeB, b, shapeD, d),
+            connect(shapeA, a, shapeE, e),
+            connect(shapeE, e, shapeF, f),
+        };
+    }
+
     Router *router;
     std::vector<ShapeRef *> shapes;
+};
+
+class NudgeSharedPaths : public SharedPathsTest<NudgeParams> {
+protected:
+    void SetUp() override {
+        SharedPathsTest::SetUp();
+        router->setRoutingOption(nudgeSharedPathsWithCommonEndPoint, std::get<0>(GetParam()));
+        router->setRoutingOption(nudgeOrthogonalSegmentsConnectedToShapes, std::get<1>(GetParam()));
+        router->setRoutingParameter(shapeBufferDistance, std::get<2>(GetParam()).buffer);
+        router->setRoutingParameter(idealNudgingDistance, std::get<2>(GetParam()).nudging);
+    }
 };
 
 // Connectors that share a pin (a, b and e are each used by two connectors)
@@ -94,30 +132,11 @@ protected:
 // orthogonal route whether or not the router nudges such paths apart, with
 // nudgeOrthogonalSegmentsConnectedToShapes on and off and at two spacings.
 //
-// The scene is the one of https://github.com/Aksem/libavoid-js/issues/54,
-// reduced to the shapes, pins and connectors the bug needs. It reproduces
+// The scene (see addIssue64Scene()) reproduces
 // https://github.com/Aksem/adaptagrams/issues/64: all four SharedOff cases
 // showed it.
 TEST_P(NudgeSharedPaths, RoutesConnectorsSharingPins) {
-    const unsigned int a = 1, b = 2, d = 3, e = 4, f = 5;
-    ShapeRef *shapeA = addShape(664, 372, 104, 72);
-    addPin(shapeA, a, 52, 72, ConnDirDown);
-    ShapeRef *shapeB = addShape(920, 220, 148, 220);
-    addPin(shapeB, b, 74, 220, ConnDirDown);
-    ShapeRef *shapeD = addShape(424, 672, 116, 132);
-    addPin(shapeD, d, 58, 132, ConnDirDown);
-    ShapeRef *shapeE = addShape(1252, 336, 64, 124);
-    addPin(shapeE, e, 0, 100, ConnDirLeft);
-    ShapeRef *shapeF = addShape(1448, 336, 108, 112);
-    addPin(shapeF, f, 54, 112, ConnDirDown);
-    addShape(1220, 556, 40, 64);  // G
-
-    std::vector<ConnRef *> conns = {
-        new ConnRef(router, ConnEnd(shapeA, a), ConnEnd(shapeB, b)),
-        new ConnRef(router, ConnEnd(shapeB, b), ConnEnd(shapeD, d)),
-        new ConnRef(router, ConnEnd(shapeA, a), ConnEnd(shapeE, e)),
-        new ConnRef(router, ConnEnd(shapeE, e), ConnEnd(shapeF, f)),
-    };
+    std::vector<ConnRef *> conns = addIssue64Scene();
 
     router->processTransaction();
     router->outputDiagramSVG(IMAGE_OUTPUT_PATH "output/NudgeSharedPaths_RoutesConnectorsSharingPins_"
@@ -137,6 +156,147 @@ INSTANTIATE_TEST_SUITE_P(SharedOff, NudgeSharedPaths,
         testing::Combine(testing::Values(false), testing::Bool(),
                 testing::ValuesIn(kSpacings)),
         nudgeParamsTestName);
+
+// ---- Shared paths with nudgeSharedPathsWithCommonEndPoint off -------------
+//
+// With the option off, "entire shared paths terminating at a common end
+// point should overlap" (router.h), and nothing else: segments of the same
+// connectors that aren't on such a path are nudged as with the option on.
+// Each scene is routed with nudgeOrthogonalSegmentsConnectedToShapes on and
+// off; its documentation says it has no effect with the option off. The
+// expected routes are those of the option on, except where a shared path
+// reaching a common end point overlaps.
+
+class NudgeSharedPathsOff : public SharedPathsTest<bool> {
+protected:
+    void SetUp() override {
+        SharedPathsTest::SetUp();
+        router->setRoutingOption(nudgeSharedPathsWithCommonEndPoint, false);
+        router->setRoutingOption(nudgeOrthogonalSegmentsConnectedToShapes, GetParam());
+    }
+
+    std::string svgName(const std::string& test) const {
+        return IMAGE_OUTPUT_PATH "output/NudgeSharedPathsOff_" + test
+                + (GetParam() ? "_EndsOn" : "_EndsOff");
+    }
+
+    void expectRoute(ConnRef *conn, const std::vector<Point>& points) {
+        Polygon expected;
+        expected.ps = points;
+        EXPECT_TRUE(routesEqual(conn->displayRoute(), expected))
+                << "connector " << conn->id() << ": " << routeToString(conn->displayRoute())
+                << "\n  expected: " << routeToString(expected);
+    }
+};
+
+std::string endsTestName(const testing::TestParamInfo<bool>& info) {
+    return info.param ? "EndsOn" : "EndsOff";
+}
+
+// c0 and c1 share the pin of s2; their shared path is the vertical above it,
+// up to y = 464, where c1 turns right. c1's horizontal must stay there:
+// overlapping c0's horizontal at y = 164 in x doesn't put it on the shared
+// path. Disabled until https://github.com/Aksem/adaptagrams/issues/TBD is fixed.
+TEST_P(NudgeSharedPathsOff, DISABLED_SegmentOffTheSharedPathKeepsItsPosition) {
+    router->setRoutingParameter(shapeBufferDistance, 24);
+    router->setRoutingParameter(idealNudgingDistance, 8);
+    ShapeRef *s0 = addShape(392, 632, 48, 216);
+    addPin(s0, 1, 33.6, 216, ConnDirDown);
+    ShapeRef *s1 = addShape(1396, 188, 132, 116);
+    addPin(s1, 1, 118.8, 0, ConnDirUp);
+    ShapeRef *s2 = addShape(72, 488, 156, 76);
+    addPin(s2, 1, 93.6, 0, ConnDirUp);
+    ConnRef *c0 = connect(s1, 1, s2, 1);
+    ConnRef *c1 = connect(s2, 1, s0, 1);
+
+    router->processTransaction();
+    router->outputDiagramSVG(svgName("SegmentOffTheSharedPathKeepsItsPosition"));
+
+    expectRoute(c0, { Point(1514.8, 188), Point(1514.8, 164), Point(165.6, 164),
+            Point(165.6, 488) });
+    expectRoute(c1, { Point(165.6, 488), Point(165.6, 464), Point(310, 464),
+            Point(310, 872), Point(425.6, 872), Point(425.6, 848) });
+}
+
+// The scene of https://github.com/Aksem/adaptagrams/issues/64 (spacing 24/8).
+// c0 and c1 share pin b, but their horizontals at y = 468 and y = 828 aren't
+// on their shared path, and c2's vertical at x = 1160 isn't on the path it
+// shares with c3 at pin e. They must keep their own positions, and the
+// region must be nudged: c0 and c2 overlap on their shared path from pin a,
+// and every other segment is where the option on puts it.
+// Disabled until https://github.com/Aksem/adaptagrams/issues/TBD is fixed.
+TEST_P(NudgeSharedPathsOff, DISABLED_TiesOnlyTheSharedPathsOfIssue64) {
+    router->setRoutingParameter(shapeBufferDistance, 24);
+    router->setRoutingParameter(idealNudgingDistance, 8);
+    std::vector<ConnRef *> conns = addIssue64Scene();
+
+    router->processTransaction();
+    router->outputDiagramSVG(svgName("TiesOnlyTheSharedPathsOfIssue64"));
+
+    expectRoute(conns[0], { Point(716, 444), Point(716, 468), Point(994, 468),
+            Point(994, 440) });
+    expectRoute(conns[1], { Point(994, 440), Point(994, 828), Point(482, 828),
+            Point(482, 804) });
+    expectRoute(conns[2], { Point(716, 444), Point(716, 468), Point(1160, 468),
+            Point(1160, 436), Point(1252, 436) });
+    expectRoute(conns[3], { Point(1252, 436), Point(1228, 436), Point(1228, 484),
+            Point(1502, 484), Point(1502, 448) });
+}
+
+// c0 and c1 share the pin of s1; their shared path runs up from it, left
+// along y = 164 and down x = 916 to y = 192, where c0 turns left. Both
+// verticals on it are zigzags, whose desired position is the middle of their
+// channel, and the channels differ. The whole shared path must still
+// overlap, verticals included.
+TEST_P(NudgeSharedPathsOff, ZigzagsOfASharedPathOverlap) {
+    router->setRoutingParameter(shapeBufferDistance, 24);
+    router->setRoutingParameter(idealNudgingDistance, 8);
+    ShapeRef *s0 = addShape(392, 632, 48, 216);
+    addPin(s0, 1, 48, 21.6, ConnDirRight);
+    ShapeRef *s1 = addShape(1396, 188, 132, 116);
+    addPin(s1, 1, 118.8, 0, ConnDirUp);
+    ShapeRef *s2 = addShape(340, 28, 92, 140);
+    addPin(s2, 1, 0, 112, ConnDirLeft);
+    ConnRef *c0 = connect(s1, 1, s2, 1);
+    ConnRef *c1 = connect(s0, 1, s1, 1);
+
+    router->processTransaction();
+    router->outputDiagramSVG(svgName("ZigzagsOfASharedPathOverlap"));
+
+    expectRoute(c0, { Point(1514.8, 188), Point(1514.8, 164), Point(916, 164),
+            Point(916, 192), Point(316, 192), Point(316, 140), Point(340, 140) });
+    expectRoute(c1, { Point(440, 653.6), Point(916, 653.6), Point(916, 164),
+            Point(1514.8, 164), Point(1514.8, 188) });
+}
+
+// c0 and c1 share the pin of s2, and end at different pins of s1. Their
+// horizontals near s1 coincide at y = 1174 between x = 938.4 and 1092, but
+// that stretch doesn't lead to the common end point, so it must be nudged
+// apart as with the option on. Each connector must also end at its own pin
+// with nudgeOrthogonalSegmentsConnectedToShapes on.
+// Disabled until https://github.com/Aksem/adaptagrams/issues/TBD is fixed.
+TEST_P(NudgeSharedPathsOff, DISABLED_SegmentsCoincidingAwayFromTheCommonEndAreNudgedApart) {
+    router->setRoutingParameter(shapeBufferDistance, 30);
+    router->setRoutingParameter(idealNudgingDistance, 10);
+    addShape(1156, 252, 104, 88);
+    ShapeRef *s1 = addShape(916, 944, 112, 200);
+    addPin(s1, 1, 11.2, 200, ConnDirDown);
+    addPin(s1, 2, 22.4, 200, ConnDirDown);
+    ShapeRef *s2 = addShape(1552, 120, 92, 60);
+    addPin(s2, 1, 0, 18, ConnDirLeft);
+    ConnRef *c0 = connect(s1, 1, s2, 1);
+    ConnRef *c1 = connect(s2, 1, s1, 2);
+
+    router->processTransaction();
+    router->outputDiagramSVG(svgName("SegmentsCoincidingAwayFromTheCommonEndAreNudgedApart"));
+
+    expectRoute(c0, { Point(927.2, 1144), Point(927.2, 1184), Point(1406, 1184),
+            Point(1406, 138), Point(1552, 138) });
+    expectRoute(c1, { Point(1552, 138), Point(1092, 138), Point(1092, 1174),
+            Point(938.4, 1174), Point(938.4, 1144) });
+}
+
+INSTANTIATE_TEST_SUITE_P(Ends, NudgeSharedPathsOff, testing::Bool(), endsTestName);
 
 // ---- Random scenes -----------------------------------------------------
 
