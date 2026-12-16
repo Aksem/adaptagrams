@@ -29,6 +29,7 @@
 #include <set>
 #include <list>
 #include <algorithm>
+#include <iterator>
 
 #include "libavoid/router.h"
 #include "libavoid/geomtypes.h"
@@ -297,6 +298,103 @@ class NudgingShiftSegment : public ShiftSegment
         {
             return sBend || zBend;
         }
+        // Returns the direction (-1 or 1) in which the route continues from
+        // the given end of this segment, if the adjoining segment is a fixed
+        // first or last segment of the connector.  Returns 0 otherwise.
+        // farEnd is set to the position of the far end of that fixed segment.
+        int fixedFinalNeighbourDirection(const bool atLowEnd,
+                double& farEnd) const
+        {
+            if ((indexes.size() != 2) || connRef->router()->routingOption(
+                    nudgeOrthogonalSegmentsConnectedToShapes))
+            {
+                return 0;
+            }
+            const PolyLine& route = connRef->displayRoute();
+            const size_t endIndex = atLowEnd ? indexes.front() : indexes.back();
+            const size_t otherIndex = atLowEnd ? indexes.back() : indexes.front();
+            size_t neighbourIndex;
+            if ((endIndex + 1 == otherIndex) && (endIndex == 1))
+            {
+                neighbourIndex = 0;
+            }
+            else if ((otherIndex + 1 == endIndex) &&
+                    (endIndex + 2 == route.size()))
+            {
+                neighbourIndex = endIndex + 1;
+            }
+            else
+            {
+                return 0;
+            }
+            farEnd = route.ps[neighbourIndex][dimension];
+            const double delta = farEnd - route.ps[endIndex][dimension];
+            return (delta < 0) ? -1 : ((delta > 0) ? 1 : 0);
+        }
+        // Two segments of different connectors can each adjoin a fixed first
+        // or last segment where both of these lie on the same line, e.g.,
+        // for ports at the same height.  The fixed segments can't be nudged
+        // apart, so they overlap unless these segments are ordered so that
+        // the fixed segments head away from each other:
+        //
+        //    X---+                     +---X
+        //        |                     |
+        //    X---+---+---X   ==>   X---+ +---X
+        //            |                   |
+        //            +---X               +---X
+        //
+        // Returns -1 if this segment has to be placed before rhs, 1 if it
+        // has to be placed after rhs, or 0 if there is no such requirement.
+        int orderForCollinearFixedNeighbours(
+                const NudgingShiftSegment *rhs) const
+        {
+            if (connRef == rhs->connRef)
+            {
+                return 0;
+            }
+            const size_t altDim = (dimension + 1) % 2;
+            for (int end = 0; end < 2; ++end)
+            {
+                const bool atLowEnd = (end == 0);
+                const Point& endPt = atLowEnd ? lowPoint() : highPoint();
+                double farEnd = 0;
+                const int direction =
+                        fixedFinalNeighbourDirection(atLowEnd, farEnd);
+                if (direction == 0)
+                {
+                    continue;
+                }
+                for (int rhsEnd = 0; rhsEnd < 2; ++rhsEnd)
+                {
+                    const bool rhsAtLowEnd = (rhsEnd == 0);
+                    const Point& rhsEndPt = rhsAtLowEnd ?
+                            rhs->lowPoint() : rhs->highPoint();
+                    if (endPt[altDim] != rhsEndPt[altDim])
+                    {
+                        continue;
+                    }
+                    double rhsFarEnd = 0;
+                    const int rhsDirection = rhs->fixedFinalNeighbourDirection(
+                            rhsAtLowEnd, rhsFarEnd);
+                    if ((rhsDirection == 0) || (rhsDirection == direction))
+                    {
+                        continue;
+                    }
+                    // The fixed segment heading towards lower positions has
+                    // to end below the other one for them to ever overlap.
+                    // If so, its segment has to be placed first.
+                    if ((direction < 0) && (farEnd < rhsFarEnd))
+                    {
+                        return -1;
+                    }
+                    if ((rhsDirection < 0) && (rhsFarEnd < farEnd))
+                    {
+                        return 1;
+                    }
+                }
+            }
+            return 0;
+        }
         // This counts segments that are collinear and share an endpoint as
         // overlapping.  This allows them to be nudged apart where possible.
         bool overlapsWith(const ShiftSegment *rhsSuper, const size_t dim) const
@@ -335,6 +433,12 @@ class NudgingShiftSegment : public ShiftSegment
                         // then we don't want these segments to ever touch
                         // or slide past each other, so they are always
                         // considered to be overlapping.
+                        return true;
+                    }
+                    else if (orderForCollinearFixedNeighbours(rhs) != 0)
+                    {
+                        // Their order matters, since the wrong order makes
+                        // the adjoining fixed segments overlap.
                         return true;
                     }
                     else if ((rhs->sBend && sBend) || (rhs->zBend && zBend))
@@ -2462,6 +2566,49 @@ static ShiftSegmentList linesort(bool nudgeFinalSegments,
 }
 
 
+// Moves segments forward in the sorted list where they have to be placed
+// before an earlier, overlapping segment to keep collinear fixed segments
+// apart.  Only the moved segment changes its order, so the order of all other
+// segments by position is kept.  Returns whether any segment was moved.
+static bool orderForCollinearFixedSegments(ShiftSegmentList& segments)
+{
+    bool reordered = false;
+    // Conflicting requirements could move segments back and forth, so the
+    // number of passes is limited.
+    for (size_t pass = 0; pass < segments.size(); ++pass)
+    {
+        bool moved = false;
+        for (ShiftSegmentList::iterator curr = segments.begin();
+                !moved && (curr != segments.end()); ++curr)
+        {
+            const NudgingShiftSegment *currSeg =
+                    static_cast<const NudgingShiftSegment *> (*curr);
+            for (ShiftSegmentList::iterator later = std::next(curr);
+                    later != segments.end(); ++later)
+            {
+                const NudgingShiftSegment *laterSeg =
+                        static_cast<const NudgingShiftSegment *> (*later);
+                // The order only matters for segments that are constrained
+                // against each other.
+                if (laterSeg->overlapsWith(currSeg, laterSeg->dimension) &&
+                        (laterSeg->orderForCollinearFixedNeighbours(currSeg) < 0))
+                {
+                    segments.splice(curr, segments, later);
+                    moved = true;
+                    reordered = true;
+                    break;
+                }
+            }
+        }
+        if (!moved)
+        {
+            break;
+        }
+    }
+    return reordered;
+}
+
+
 typedef std::list<ShiftSegment *> ShiftSegmentPtrList;
 
 class PotentialSegmentConstraint
@@ -2523,6 +2670,8 @@ private:
     void buildOrthogonalNudgingOrderInfo(void);
     void nudgeOrthogonalRoutes(size_t dimension,
            bool justUnifying = false);
+    bool nudgeRegion(ShiftSegmentList& currentRegion, size_t dimension,
+           bool justUnifying);
 
     Router *m_router;
     PtOrderMap m_point_orders;
@@ -2605,13 +2754,6 @@ void ImproveOrthogonalRoutes::nudgeOrthogonalRoutes(size_t dimension,
 {
     bool nudgeFinalSegments = m_router->routingOption(
             nudgeOrthogonalSegmentsConnectedToShapes);
-    bool nudgeSharedPathsWithCommonEnd = m_router->routingOption(
-            nudgeSharedPathsWithCommonEndPoint);
-    double baseSepDist = m_router->routingParameter(idealNudgingDistance);
-    COLA_ASSERT(baseSepDist >= 0);
-    // If we can fit things with the desired separation distance, then
-    // we try 10 times, reducing each time by a 10th of the original amount.
-    double reductionSteps = 10.0;
 
     size_t totalSegmentsToShift = m_segment_list.size();
     size_t numOfSegmentsShifted = 0;
@@ -2659,11 +2801,14 @@ void ImproveOrthogonalRoutes::nudgeOrthogonalRoutes(size_t dimension,
             }
         }
 
+        bool collinearFixedOrderUsed = false;
         if (! justUnifying)
         {
             CmpLineOrder lineSortComp(m_point_orders, dimension);
             currentRegion = linesort(nudgeFinalSegments, currentRegion,
                     lineSortComp);
+            collinearFixedOrderUsed =
+                    orderForCollinearFixedSegments(currentRegion);
         }
 
         if (currentRegion.size() == 1)
@@ -2677,466 +2822,495 @@ void ImproveOrthogonalRoutes::nudgeOrthogonalRoutes(size_t dimension,
             }
         }
 
-        // Process these segments.
-        std::list<size_t> freeIndexes;
-        Variables vs;
-        Constraints cs;
-        Constraints gapcs;
-        ShiftSegmentPtrList prevVars;
-        double sepDist = baseSepDist;
-#ifdef NUDGE_DEBUG
-        fprintf(stderr, "-------------------------------------------------------\n");
-        fprintf(stderr, "%s -- size: %d\n", (justUnifying) ? "Unifying" : "Nudging",
-                (int) currentRegion.size());
-#endif
-#ifdef NUDGE_DEBUG_SVG
-        printf("\n\n");
-#endif
-        for (ShiftSegmentList::iterator currSegmentIt = currentRegion.begin();
-                currSegmentIt != currentRegion.end(); ++currSegmentIt )
+        if (!nudgeRegion(currentRegion, dimension, justUnifying) &&
+                collinearFixedOrderUsed)
         {
-            NudgingShiftSegment *currSegment = static_cast<NudgingShiftSegment *> (*currSegmentIt);
+            // Ordering segments to keep collinear fixed segments apart can
+            // contradict the channel limits.  In that case, nudge the
+            // segments in their order by position, as without this ordering.
+            CmpLineOrder lineSortComp(m_point_orders, dimension);
+            currentRegion = linesort(nudgeFinalSegments, currentRegion,
+                    lineSortComp);
+            nudgeRegion(currentRegion, dimension, justUnifying);
+        }
+        for_each(currentRegion.begin(), currentRegion.end(), delete_object());
+    }
+}
 
-            // Create a solver variable for the position of this segment.
-            currSegment->createSolverVariable(justUnifying);
 
-            vs.push_back(currSegment->variable);
-            size_t index = vs.size() - 1;
+// Nudges the segments of a sorted region apart.  Returns whether the
+// separation constraints could be satisfied.  Otherwise, the segments are
+// left in place.
+bool ImproveOrthogonalRoutes::nudgeRegion(ShiftSegmentList& currentRegion,
+        size_t dimension, bool justUnifying)
+{
+    bool nudgeSharedPathsWithCommonEnd = m_router->routingOption(
+            nudgeSharedPathsWithCommonEndPoint);
+    double baseSepDist = m_router->routingParameter(idealNudgingDistance);
+    COLA_ASSERT(baseSepDist >= 0);
+    // If we can fit things with the desired separation distance, then
+    // we try 10 times, reducing each time by a 10th of the original amount.
+    double reductionSteps = 10.0;
+
+    // Process these segments.
+    std::list<size_t> freeIndexes;
+    Variables vs;
+    Constraints cs;
+    Constraints gapcs;
+    ShiftSegmentPtrList prevVars;
+    double sepDist = baseSepDist;
 #ifdef NUDGE_DEBUG
-            fprintf(stderr,"line(%d)  %.15f  dim: %d pos: %.16f\n"
-                   "min: %.16f  max: %.16f\n"
-                   "minEndPt: %.16f  maxEndPt: %.16f weight: %g cc: %d\n",
-                    currSegment->connRef->id(),
-                    currSegment->lowPoint()[dimension], (int) dimension,
-                    currSegment->variable->desiredPosition,
-                    currSegment->minSpaceLimit, currSegment->maxSpaceLimit,
-                    currSegment->lowPoint()[!dimension], currSegment->highPoint()[!dimension],
-                    currSegment->variable->weight,
-                    (int) currSegment->checkpoints.size());
+    fprintf(stderr, "-------------------------------------------------------\n");
+    fprintf(stderr, "%s -- size: %d\n", (justUnifying) ? "Unifying" : "Nudging",
+            (int) currentRegion.size());
 #endif
 #ifdef NUDGE_DEBUG_SVG
-            // Debugging info:
-            double minP = std::max(currSegment->minSpaceLimit, -5000.0);
-            double maxP = std::min(currSegment->maxSpaceLimit, 5000.0);
-            fprintf(stdout, "<rect style=\"fill: #f00; opacity: 0.2;\" "
-                    "x=\"%g\" y=\"%g\" width=\"%g\" height=\"%g\" />\n",
-                    currSegment->lowPoint()[XDIM], minP,
-                    currSegment->highPoint()[XDIM] - currSegment->lowPoint()[XDIM],
-                    maxP - minP);
-            fprintf(stdout, "<line style=\"stroke: #000;\" x1=\"%g\" "
-                    "y1=\"%g\" x2=\"%g\" y2=\"%g\" />\n",
-                    currSegment->lowPoint()[XDIM], currSegment->lowPoint()[YDIM],
-                    currSegment->highPoint()[XDIM], currSegment->highPoint()[YDIM]);
+    printf("\n\n");
+#endif
+    for (ShiftSegmentList::iterator currSegmentIt = currentRegion.begin();
+            currSegmentIt != currentRegion.end(); ++currSegmentIt )
+    {
+        NudgingShiftSegment *currSegment = static_cast<NudgingShiftSegment *> (*currSegmentIt);
+
+        // Create a solver variable for the position of this segment.
+        currSegment->createSolverVariable(justUnifying);
+
+        vs.push_back(currSegment->variable);
+        size_t index = vs.size() - 1;
+#ifdef NUDGE_DEBUG
+        fprintf(stderr,"line(%d)  %.15f  dim: %d pos: %.16f\n"
+               "min: %.16f  max: %.16f\n"
+               "minEndPt: %.16f  maxEndPt: %.16f weight: %g cc: %d\n",
+                currSegment->connRef->id(),
+                currSegment->lowPoint()[dimension], (int) dimension,
+                currSegment->variable->desiredPosition,
+                currSegment->minSpaceLimit, currSegment->maxSpaceLimit,
+                currSegment->lowPoint()[!dimension], currSegment->highPoint()[!dimension],
+                currSegment->variable->weight,
+                (int) currSegment->checkpoints.size());
+#endif
+#ifdef NUDGE_DEBUG_SVG
+        // Debugging info:
+        double minP = std::max(currSegment->minSpaceLimit, -5000.0);
+        double maxP = std::min(currSegment->maxSpaceLimit, 5000.0);
+        fprintf(stdout, "<rect style=\"fill: #f00; opacity: 0.2;\" "
+                "x=\"%g\" y=\"%g\" width=\"%g\" height=\"%g\" />\n",
+                currSegment->lowPoint()[XDIM], minP,
+                currSegment->highPoint()[XDIM] - currSegment->lowPoint()[XDIM],
+                maxP - minP);
+        fprintf(stdout, "<line style=\"stroke: #000;\" x1=\"%g\" "
+                "y1=\"%g\" x2=\"%g\" y2=\"%g\" />\n",
+                currSegment->lowPoint()[XDIM], currSegment->lowPoint()[YDIM],
+                currSegment->highPoint()[XDIM], currSegment->highPoint()[YDIM]);
 #endif
 
-            if (justUnifying)
-            {
-                // Just doing centring, not nudging.
-                // Record the index of the variable so we can use it as
-                // a segment to potentially constrain to other segments.
-                if (currSegment->variable->weight == freeWeight)
-                {
-                    freeIndexes.push_back(index);
-                }
-                // Thus, we don't need to constrain position against other
-                // segments.
-                prevVars.push_back(&(*currSegment));
-                continue;
-            }
-
-            // The constraints generated here must be in order of
-            // leftBoundary-segment ... segment-segment ... segment-rightBoundary
-            // since this order is leveraged later for rewriting the
-            // separations of unsatisfable channel groups.
-
-            // Constrain to channel boundary.
-            if (!currSegment->fixed)
-            {
-                // If this segment sees a channel boundary to its left,
-                // then constrain its placement as such.
-                if (currSegment->minSpaceLimit > -CHANNEL_MAX)
-                {
-                    vs.push_back(new Variable(channelLeftID,
-                                currSegment->minSpaceLimit, fixedWeight));
-                    cs.push_back(new Constraint(vs[vs.size() - 1], vs[index],
-                                0.0));
-                }
-            }
-
-            // Constrain position in relation to previously seen segments,
-            // if necessary (i.e. when they could overlap).
-            for (ShiftSegmentPtrList::iterator prevVarIt = prevVars.begin();
-                    prevVarIt != prevVars.end(); ++prevVarIt)
-            {
-                NudgingShiftSegment *prevSeg =
-                        static_cast<NudgingShiftSegment *> (*prevVarIt);
-                Variable *prevVar = prevSeg->variable;
-
-                if (currSegment->overlapsWith(prevSeg, dimension) &&
-                        (!(currSegment->fixed) || !(prevSeg->fixed)))
-                {
-                    // If there is a previous segment to the left that
-                    // could overlap this in the shift direction, then
-                    // constrain the two segments to be separated.
-                    // Though don't add the constraint if both the
-                    // segments are fixed in place.
-                    double thisSepDist = sepDist;
-                    bool equality = false;
-                    if (currSegment->shouldAlignWith(prevSeg, dimension))
-                    {
-                        // Handles the case where the two end segments can
-                        // be brought together to make a single segment. This
-                        // can help in situations where having the small kink
-                        // can restrict other kinds of nudging.
-                        thisSepDist = 0;
-                        equality = true;
-                    }
-                    else if (currSegment->canAlignWith(prevSeg, dimension))
-                    {
-                        // We need to address the problem of two neighbouring
-                        // segments of the same connector being kept separated
-                        // due only to a kink created in the other dimension.
-                        // Here, we let such segments drift back together.
-                        thisSepDist = 0;
-                    }
-                    else if (!nudgeSharedPathsWithCommonEnd &&
-                            (m_shared_path_connectors_with_common_endpoints.count(
-                                 UnsignedPair(currSegment->connRef->id(), prevSeg->connRef->id())) > 0))
-                    {
-                        // We don't want to nudge apart these two segments
-                        // since they are from a shared path with a common
-                        // endpoint.  There might be multiple chains of
-                        // segments that don't all have the same endpoints
-                        // so we need to make this an equality to prevent
-                        // some of them possibly getting nudged apart.
-                        thisSepDist = 0;
-                        equality = true;
-                    }
-
-                    Constraint *constraint = new Constraint(prevVar,
-                            vs[index], thisSepDist, equality);
-                    cs.push_back(constraint);
-                    if (thisSepDist)
-                    {
-                        // Add to the list of gap constraints so we can
-                        // rewrite the separation distance later.
-                        gapcs.push_back(constraint);
-                    }
-                }
-            }
-
-            if (!currSegment->fixed)
-            {
-                // If this segment sees a channel boundary to its right,
-                // then constrain its placement as such.
-                if (currSegment->maxSpaceLimit < CHANNEL_MAX)
-                {
-                    vs.push_back(new Variable(channelRightID,
-                                currSegment->maxSpaceLimit, fixedWeight));
-                    cs.push_back(new Constraint(vs[index], vs[vs.size() - 1],
-                                0.0));
-                }
-            }
-
-            prevVars.push_back(&(*currSegment));
-        }
-
-        std::list<PotentialSegmentConstraint> potentialConstraints;
         if (justUnifying)
         {
-            for (std::list<size_t>::iterator curr = freeIndexes.begin();
-                    curr != freeIndexes.end(); ++curr)
+            // Just doing centring, not nudging.
+            // Record the index of the variable so we can use it as
+            // a segment to potentially constrain to other segments.
+            if (currSegment->variable->weight == freeWeight)
             {
-                for (std::list<size_t>::iterator curr2 = curr;
-                        curr2 != freeIndexes.end(); ++curr2)
+                freeIndexes.push_back(index);
+            }
+            // Thus, we don't need to constrain position against other
+            // segments.
+            prevVars.push_back(&(*currSegment));
+            continue;
+        }
+
+        // The constraints generated here must be in order of
+        // leftBoundary-segment ... segment-segment ... segment-rightBoundary
+        // since this order is leveraged later for rewriting the
+        // separations of unsatisfable channel groups.
+
+        // Constrain to channel boundary.
+        if (!currSegment->fixed)
+        {
+            // If this segment sees a channel boundary to its left,
+            // then constrain its placement as such.
+            if (currSegment->minSpaceLimit > -CHANNEL_MAX)
+            {
+                vs.push_back(new Variable(channelLeftID,
+                            currSegment->minSpaceLimit, fixedWeight));
+                cs.push_back(new Constraint(vs[vs.size() - 1], vs[index],
+                            0.0));
+            }
+        }
+
+        // Constrain position in relation to previously seen segments,
+        // if necessary (i.e. when they could overlap).
+        for (ShiftSegmentPtrList::iterator prevVarIt = prevVars.begin();
+                prevVarIt != prevVars.end(); ++prevVarIt)
+        {
+            NudgingShiftSegment *prevSeg =
+                    static_cast<NudgingShiftSegment *> (*prevVarIt);
+            Variable *prevVar = prevSeg->variable;
+
+            if (currSegment->overlapsWith(prevSeg, dimension) &&
+                    (!(currSegment->fixed) || !(prevSeg->fixed)))
+            {
+                // If there is a previous segment to the left that
+                // could overlap this in the shift direction, then
+                // constrain the two segments to be separated.
+                // Though don't add the constraint if both the
+                // segments are fixed in place.
+                double thisSepDist = sepDist;
+                bool equality = false;
+                if (currSegment->shouldAlignWith(prevSeg, dimension))
                 {
-                    if (curr == curr2)
-                    {
-                        continue;
-                    }
-                    potentialConstraints.push_back(
-                            PotentialSegmentConstraint(*curr, *curr2, vs));
+                    // Handles the case where the two end segments can
+                    // be brought together to make a single segment. This
+                    // can help in situations where having the small kink
+                    // can restrict other kinds of nudging.
+                    thisSepDist = 0;
+                    equality = true;
+                }
+                else if (currSegment->canAlignWith(prevSeg, dimension))
+                {
+                    // We need to address the problem of two neighbouring
+                    // segments of the same connector being kept separated
+                    // due only to a kink created in the other dimension.
+                    // Here, we let such segments drift back together.
+                    thisSepDist = 0;
+                }
+                else if (!nudgeSharedPathsWithCommonEnd &&
+                        (m_shared_path_connectors_with_common_endpoints.count(
+                             UnsignedPair(currSegment->connRef->id(), prevSeg->connRef->id())) > 0))
+                {
+                    // We don't want to nudge apart these two segments
+                    // since they are from a shared path with a common
+                    // endpoint.  There might be multiple chains of
+                    // segments that don't all have the same endpoints
+                    // so we need to make this an equality to prevent
+                    // some of them possibly getting nudged apart.
+                    thisSepDist = 0;
+                    equality = true;
+                }
+
+                Constraint *constraint = new Constraint(prevVar,
+                        vs[index], thisSepDist, equality);
+                cs.push_back(constraint);
+                if (thisSepDist)
+                {
+                    // Add to the list of gap constraints so we can
+                    // rewrite the separation distance later.
+                    gapcs.push_back(constraint);
                 }
             }
         }
-#ifdef NUDGE_DEBUG
-        for (unsigned i = 0;i < vs.size(); ++i)
-        {
-            fprintf(stderr, "-vs[%d]=%f\n", i, vs[i]->desiredPosition);
-        }
-#endif
-        // Repeatedly try solving this.  There are two cases:
-        //  -  When Unifying, we greedily place as many free segments as
-        //     possible at the same positions, that way they have more
-        //     accurate nudging orders determined for them in the Nudging
-        //     stage.
-        //  -  When Nudging, if we can't fit all the segments with the
-        //     default nudging distance we try smaller separation
-        //     distances till we find a solution that is satisfied.
-        bool justAddedConstraint = false;
-        bool satisfied;
 
-        typedef std::pair<size_t, size_t> UnsatisfiedRange;
-        std::list<UnsatisfiedRange> unsatisfiedRanges;
-        do
+        if (!currSegment->fixed)
         {
-            IncSolver f(vs, cs);
-            f.solve();
-
-            for (size_t i = 0; i < vs.size(); ++i)
+            // If this segment sees a channel boundary to its right,
+            // then constrain its placement as such.
+            if (currSegment->maxSpaceLimit < CHANNEL_MAX)
             {
-                // For each variable...
-                if (vs[i]->id != freeSegmentID)
+                vs.push_back(new Variable(channelRightID,
+                            currSegment->maxSpaceLimit, fixedWeight));
+                cs.push_back(new Constraint(vs[index], vs[vs.size() - 1],
+                            0.0));
+            }
+        }
+
+        prevVars.push_back(&(*currSegment));
+    }
+
+    std::list<PotentialSegmentConstraint> potentialConstraints;
+    if (justUnifying)
+    {
+        for (std::list<size_t>::iterator curr = freeIndexes.begin();
+                curr != freeIndexes.end(); ++curr)
+        {
+            for (std::list<size_t>::iterator curr2 = curr;
+                    curr2 != freeIndexes.end(); ++curr2)
+            {
+                if (curr == curr2)
                 {
-                    // If it is a fixed segment (should stay still)...
-                    if (fabs(vs[i]->finalPosition -
-                            vs[i]->desiredPosition) > 0.0001)
+                    continue;
+                }
+                potentialConstraints.push_back(
+                        PotentialSegmentConstraint(*curr, *curr2, vs));
+            }
+        }
+    }
+#ifdef NUDGE_DEBUG
+    for (unsigned i = 0;i < vs.size(); ++i)
+    {
+        fprintf(stderr, "-vs[%d]=%f\n", i, vs[i]->desiredPosition);
+    }
+#endif
+    // Repeatedly try solving this.  There are two cases:
+    //  -  When Unifying, we greedily place as many free segments as
+    //     possible at the same positions, that way they have more
+    //     accurate nudging orders determined for them in the Nudging
+    //     stage.
+    //  -  When Nudging, if we can't fit all the segments with the
+    //     default nudging distance we try smaller separation
+    //     distances till we find a solution that is satisfied.
+    bool justAddedConstraint = false;
+    bool satisfied;
+
+    typedef std::pair<size_t, size_t> UnsatisfiedRange;
+    std::list<UnsatisfiedRange> unsatisfiedRanges;
+    do
+    {
+        IncSolver f(vs, cs);
+        f.solve();
+
+        for (size_t i = 0; i < vs.size(); ++i)
+        {
+            // For each variable...
+            if (vs[i]->id != freeSegmentID)
+            {
+                // If it is a fixed segment (should stay still)...
+                if (fabs(vs[i]->finalPosition -
+                        vs[i]->desiredPosition) > 0.0001)
+                {
+                    // We record ranges of unsatisfied variables based on
+                    // the channel edges.
+                    if (vs[i]->id == channelLeftID)
                     {
-                        // We record ranges of unsatisfied variables based on
-                        // the channel edges.
-                        if (vs[i]->id == channelLeftID)
-                        {
-                            // This is the left-hand-side of a channel.
-                            if ((unsatisfiedRanges.empty() ||
-                                    (unsatisfiedRanges.back().first !=
-                                    unsatisfiedRanges.back().second))
-                                    // the next variable can also have id different from `channelRightID`
-                                    // e.g. see `orthogonal/nudging` test, there is a case when the next node has id
-                                    // `freeSegmentID`. Why?
-                                    // Nevertheless, this filtering doesn't affect end result.
-                                    && vs[i + 1]->id == channelRightID)
-                            {
-                                // There are no existing unsatisfied ranges,
-                                // or there are but they are a valid range
-                                // (we've encountered the right-hand channel
-                                // edges already).
-                                // So, start a new unsatisfied range.
-                                unsatisfiedRanges.push_back(
-                                        std::make_pair(i, i + 1));
-                            }
-                        }
-                        else if (vs[i]->id == channelRightID)
-                        {
-                            // This is the right-hand-side of a channel.
-                            if (unsatisfiedRanges.empty())
-                            {
-                                // There are no existing unsatisfied ranges,
-                                // so start a new unsatisfied range.
-                                // We are looking at a unsatisfied right side
-                                // where the left side was satisfied, so the
-                                // range begins at the previous variable
-                                // which should be a left channel side.
-                                COLA_ASSERT(i > 0);
-                                // the previous variable can also have id different from `channelLeftID`. Why?
+                        // This is the left-hand-side of a channel.
+                        if ((unsatisfiedRanges.empty() ||
+                                (unsatisfiedRanges.back().first !=
+                                unsatisfiedRanges.back().second))
+                                // the next variable can also have id different from `channelRightID`
+                                // e.g. see `orthogonal/nudging` test, there is a case when the next node has id
+                                // `freeSegmentID`. Why?
                                 // Nevertheless, this filtering doesn't affect end result.
-                                if (vs[i - 1]->id == channelLeftID)
-                                {
-                                    unsatisfiedRanges.push_back(
-                                            std::make_pair(i - 1, i));
-                                }
-                            }
-                            else
+                                && vs[i + 1]->id == channelRightID)
+                        {
+                            // There are no existing unsatisfied ranges,
+                            // or there are but they are a valid range
+                            // (we've encountered the right-hand channel
+                            // edges already).
+                            // So, start a new unsatisfied range.
+                            unsatisfiedRanges.push_back(
+                                    std::make_pair(i, i + 1));
+                        }
+                    }
+                    else if (vs[i]->id == channelRightID)
+                    {
+                        // This is the right-hand-side of a channel.
+                        if (unsatisfiedRanges.empty())
+                        {
+                            // There are no existing unsatisfied ranges,
+                            // so start a new unsatisfied range.
+                            // We are looking at a unsatisfied right side
+                            // where the left side was satisfied, so the
+                            // range begins at the previous variable
+                            // which should be a left channel side.
+                            COLA_ASSERT(i > 0);
+                            // the previous variable can also have id different from `channelLeftID`. Why?
+                            // Nevertheless, this filtering doesn't affect end result.
+                            if (vs[i - 1]->id == channelLeftID)
                             {
-                                // Expand the existing range to include index.
-                                unsatisfiedRanges.back().second = i;
+                                unsatisfiedRanges.push_back(
+                                        std::make_pair(i - 1, i));
                             }
                         }
-                        else if (vs[i]->id == fixedSegmentID)
+                        else
                         {
-                            // Fixed connector segments can also start and
-                            // extend unsatisfied variable ranges.
-                            if (unsatisfiedRanges.empty())
-                            {
-                                // There are no existing unsatisfied ranges,
-                                // so start a new unsatisfied range.
-                                unsatisfiedRanges.push_back(
-                                        std::make_pair(i, i));
-                            }
-                            else
-                            {
-                                // Expand the existing range to include index.
-                                unsatisfiedRanges.back().second = i;
-                            }
+                            // Expand the existing range to include index.
+                            unsatisfiedRanges.back().second = i;
+                        }
+                    }
+                    else if (vs[i]->id == fixedSegmentID)
+                    {
+                        // Fixed connector segments can also start and
+                        // extend unsatisfied variable ranges.
+                        if (unsatisfiedRanges.empty())
+                        {
+                            // There are no existing unsatisfied ranges,
+                            // so start a new unsatisfied range.
+                            unsatisfiedRanges.push_back(
+                                    std::make_pair(i, i));
+                        }
+                        else
+                        {
+                            // Expand the existing range to include index.
+                            unsatisfiedRanges.back().second = i;
                         }
                     }
                 }
             }
+        }
 
-            // Determine if the problem was satisfied.
-            satisfied = unsatisfiedRanges.empty();
+        // Determine if the problem was satisfied.
+        satisfied = unsatisfiedRanges.empty();
 
 #ifdef NUDGE_DEBUG
-            if (!satisfied)
-            {
-                fprintf(stderr,"unsatisfied\n");
-            }
+        if (!satisfied)
+        {
+            fprintf(stderr,"unsatisfied\n");
+        }
 #endif
 
-            if (justUnifying)
+        if (justUnifying)
+        {
+            // When we're centring, we'd like to greedily place as many
+            // segments as possible at the same positions, that way they
+            // have more accurate nudging orders determined for them.
+            //
+            // We do this by taking pairs of adjoining free segments and
+            // attempting to constrain them to have the same position,
+            // starting from the closest up to the furthest.
+
+            if (justAddedConstraint)
             {
-                // When we're centring, we'd like to greedily place as many
-                // segments as possible at the same positions, that way they
-                // have more accurate nudging orders determined for them.
-                //
-                // We do this by taking pairs of adjoining free segments and
-                // attempting to constrain them to have the same position,
-                // starting from the closest up to the furthest.
-
-                if (justAddedConstraint)
-                {
-                    COLA_ASSERT(potentialConstraints.size() > 0);
-                    if (!satisfied)
-                    {
-                        // We couldn't satisfy the problem with the added
-                        // potential constraint, so we can't position these
-                        // segments together.  Roll back.
-                        potentialConstraints.pop_front();
-                        delete cs.back();
-                        cs.pop_back();
-                    }
-                    else
-                    {
-                        // We could position these two segments together.
-                        PotentialSegmentConstraint& pc =
-                                potentialConstraints.front();
-
-                        // Rewrite the indexes of these two variables to
-                        // one, so we need not worry about redundant
-                        // equality constraints.
-                        for (std::list<PotentialSegmentConstraint>::iterator
-                                it = potentialConstraints.begin();
-                                it != potentialConstraints.end(); ++it)
-                        {
-                            it->rewriteIndex(pc.index1, pc.index2);
-                        }
-                        potentialConstraints.pop_front();
-                    }
-                }
-                potentialConstraints.sort();
-                justAddedConstraint = false;
-
-                // Remove now invalid potential segment constraints.
-                // This could have been caused by the variable rewriting.
-                while (!potentialConstraints.empty() &&
-                       !potentialConstraints.front().stillValid())
-                {
-                    potentialConstraints.pop_front();
-                }
-
-                if (!potentialConstraints.empty())
-                {
-                    // We still have more possibilities to consider.
-                    // Create a constraint for this, add it, and mark as
-                    // unsatisfied, so the problem gets re-solved.
-                    PotentialSegmentConstraint& pc =
-                            potentialConstraints.front();
-                    COLA_ASSERT(pc.index1 != pc.index2);
-                    cs.push_back(new Constraint(vs[pc.index1], vs[pc.index2],
-                            0, true));
-                    satisfied = false;
-                    justAddedConstraint = true;
-                }
-            }
-            else
-            {
+                COLA_ASSERT(potentialConstraints.size() > 0);
                 if (!satisfied)
                 {
-                    // Reduce the separation distance.
-                    sepDist -= (baseSepDist / reductionSteps);
-#ifndef NDEBUG
-                    for (std::list<UnsatisfiedRange>::iterator it =
-                            unsatisfiedRanges.begin();
-                            it != unsatisfiedRanges.end(); ++it)
+                    // We couldn't satisfy the problem with the added
+                    // potential constraint, so we can't position these
+                    // segments together.  Roll back.
+                    potentialConstraints.pop_front();
+                    delete cs.back();
+                    cs.pop_back();
+                }
+                else
+                {
+                    // We could position these two segments together.
+                    PotentialSegmentConstraint& pc =
+                            potentialConstraints.front();
+
+                    // Rewrite the indexes of these two variables to
+                    // one, so we need not worry about redundant
+                    // equality constraints.
+                    for (std::list<PotentialSegmentConstraint>::iterator
+                            it = potentialConstraints.begin();
+                            it != potentialConstraints.end(); ++it)
                     {
-                        COLA_ASSERT(vs[it->first]->id != freeSegmentID);
-                        COLA_ASSERT(vs[it->second]->id != freeSegmentID);
+                        it->rewriteIndex(pc.index1, pc.index2);
                     }
+                    potentialConstraints.pop_front();
+                }
+            }
+            potentialConstraints.sort();
+            justAddedConstraint = false;
+
+            // Remove now invalid potential segment constraints.
+            // This could have been caused by the variable rewriting.
+            while (!potentialConstraints.empty() &&
+                   !potentialConstraints.front().stillValid())
+            {
+                potentialConstraints.pop_front();
+            }
+
+            if (!potentialConstraints.empty())
+            {
+                // We still have more possibilities to consider.
+                // Create a constraint for this, add it, and mark as
+                // unsatisfied, so the problem gets re-solved.
+                PotentialSegmentConstraint& pc =
+                        potentialConstraints.front();
+                COLA_ASSERT(pc.index1 != pc.index2);
+                cs.push_back(new Constraint(vs[pc.index1], vs[pc.index2],
+                        0, true));
+                satisfied = false;
+                justAddedConstraint = true;
+            }
+        }
+        else
+        {
+            if (!satisfied)
+            {
+                // Reduce the separation distance.
+                sepDist -= (baseSepDist / reductionSteps);
+#ifndef NDEBUG
+                for (std::list<UnsatisfiedRange>::iterator it =
+                        unsatisfiedRanges.begin();
+                        it != unsatisfiedRanges.end(); ++it)
+                {
+                    COLA_ASSERT(vs[it->first]->id != freeSegmentID);
+                    COLA_ASSERT(vs[it->second]->id != freeSegmentID);
+                }
 #endif
 #ifdef NUDGE_DEBUG
-                    for (std::list<UnsatisfiedRange>::iterator it =
-                            unsatisfiedRanges.begin();
-                            it != unsatisfiedRanges.end(); ++it)
-                    {
-                        fprintf(stderr, "unsatisfiedVarRange(%ld, %ld)\n",
-                                it->first, it->second);
-                    }
-                    fprintf(stderr, "unsatisfied, trying %g\n", sepDist);
+                for (std::list<UnsatisfiedRange>::iterator it =
+                        unsatisfiedRanges.begin();
+                        it != unsatisfiedRanges.end(); ++it)
+                {
+                    fprintf(stderr, "unsatisfiedVarRange(%ld, %ld)\n",
+                            it->first, it->second);
+                }
+                fprintf(stderr, "unsatisfied, trying %g\n", sepDist);
 #endif
-                    // And rewrite all the gap constraints to have the new
-                    // reduced separation distance.
-                    bool withinUnsatisfiedGroup = false;
-                    for (Constraints::iterator cIt = cs.begin();
-                            cIt != cs.end(); ++cIt)
+                // And rewrite all the gap constraints to have the new
+                // reduced separation distance.
+                bool withinUnsatisfiedGroup = false;
+                for (Constraints::iterator cIt = cs.begin();
+                        cIt != cs.end(); ++cIt)
+                {
+                    UnsatisfiedRange& range = unsatisfiedRanges.front();
+                    Constraint *constraint = *cIt;
+
+                    if (constraint->left == vs[range.first])
                     {
-                        UnsatisfiedRange& range = unsatisfiedRanges.front();
-                        Constraint *constraint = *cIt;
+                        // Entered an unsatisfied range of variables.
+                        withinUnsatisfiedGroup = true;
+                    }
 
-                        if (constraint->left == vs[range.first])
-                        {
-                            // Entered an unsatisfied range of variables.
-                            withinUnsatisfiedGroup = true;
-                        }
+                    if (withinUnsatisfiedGroup && (constraint->gap > 0))
+                    {
+                        // Rewrite constraints in unsatisfied ranges
+                        // that have a non-zero gap.
+                        constraint->gap = sepDist;
+                    }
 
-                        if (withinUnsatisfiedGroup && (constraint->gap > 0))
+                    if (constraint->right == vs[range.second])
+                    {
+                        // Left an unsatisfied range of variables.
+                        withinUnsatisfiedGroup = false;
+                        unsatisfiedRanges.pop_front();
+                        if (unsatisfiedRanges.empty())
                         {
-                            // Rewrite constraints in unsatisfied ranges
-                            // that have a non-zero gap.
-                            constraint->gap = sepDist;
-                        }
-
-                        if (constraint->right == vs[range.second])
-                        {
-                            // Left an unsatisfied range of variables.
-                            withinUnsatisfiedGroup = false;
-                            unsatisfiedRanges.pop_front();
-                            if (unsatisfiedRanges.empty())
-                            {
-                                // And there are no more unsatisfied variables.
-                                break;
-                            }
+                            // And there are no more unsatisfied variables.
+                            break;
                         }
                     }
                 }
             }
         }
-        while (!satisfied && (sepDist > 0.0001));
+    }
+    while (!satisfied && (sepDist > 0.0001));
 
-        if (satisfied)
-        {
+    if (satisfied)
+    {
 #ifdef NUDGE_DEBUG
-            fprintf(stderr,"satisfied at nudgeDist = %g\n", sepDist);
+        fprintf(stderr,"satisfied at nudgeDist = %g\n", sepDist);
 #endif
-            for (ShiftSegmentList::iterator currSegment = currentRegion.begin();
-                    currSegment != currentRegion.end(); ++currSegment)
-            {
-                NudgingShiftSegment *segment =
-                        static_cast<NudgingShiftSegment *> (*currSegment);
-
-                segment->updatePositionsFromSolver(justUnifying);
-            }
-        }
-#ifdef NUDGE_DEBUG
-        for(unsigned i=0;i<vs.size();i++) {
-            fprintf(stderr, "+vs[%d]=%f\n",i,vs[i]->finalPosition);
-        }
-#endif
-#ifdef NUDGE_DEBUG_SVG
         for (ShiftSegmentList::iterator currSegment = currentRegion.begin();
                 currSegment != currentRegion.end(); ++currSegment)
         {
             NudgingShiftSegment *segment =
                     static_cast<NudgingShiftSegment *> (*currSegment);
 
-            fprintf(stdout, "<line style=\"stroke: #00F;\" x1=\"%g\" "
-                    "y1=\"%g\" x2=\"%g\" y2=\"%g\" />\n",
-                    segment->lowPoint()[XDIM], segment->variable->finalPosition,
-                    segment->highPoint()[XDIM], segment->variable->finalPosition);
+            segment->updatePositionsFromSolver(justUnifying);
         }
-#endif
-        for_each(currentRegion.begin(), currentRegion.end(), delete_object());
-        for_each(vs.begin(), vs.end(), delete_object());
-        for_each(cs.begin(), cs.end(), delete_object());
     }
+#ifdef NUDGE_DEBUG
+    for(unsigned i=0;i<vs.size();i++) {
+        fprintf(stderr, "+vs[%d]=%f\n",i,vs[i]->finalPosition);
+    }
+#endif
+#ifdef NUDGE_DEBUG_SVG
+    for (ShiftSegmentList::iterator currSegment = currentRegion.begin();
+            currSegment != currentRegion.end(); ++currSegment)
+    {
+        NudgingShiftSegment *segment =
+                static_cast<NudgingShiftSegment *> (*currSegment);
+
+        fprintf(stdout, "<line style=\"stroke: #00F;\" x1=\"%g\" "
+                "y1=\"%g\" x2=\"%g\" y2=\"%g\" />\n",
+                segment->lowPoint()[XDIM], segment->variable->finalPosition,
+                segment->highPoint()[XDIM], segment->variable->finalPosition);
+    }
+#endif
+    for_each(vs.begin(), vs.end(), delete_object());
+    for_each(cs.begin(), cs.end(), delete_object());
+    return satisfied;
 }
 
 
