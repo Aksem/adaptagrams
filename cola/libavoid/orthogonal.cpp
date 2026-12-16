@@ -2929,14 +2929,21 @@ void ImproveOrthogonalRoutes::nudgeOrthogonalRoutes(size_t dimension,
                         if (vs[i]->id == channelLeftID)
                         {
                             // This is the left-hand-side of a channel.
+                            // A channel has a side variable only where it
+                            // is bounded (see where vs is built), so a
+                            // left side need not be followed by a right
+                            // side: the next variable can be the next
+                            // segment's, or there is none after the last
+                            // segment's channel. Only a left side followed
+                            // by its right side starts a range. A moved
+                            // side that starts no range isn't reduced: if
+                            // no other range is recorded, the solution is
+                            // accepted although the side moved.
                             if ((unsatisfiedRanges.empty() ||
                                     (unsatisfiedRanges.back().first !=
-                                    unsatisfiedRanges.back().second))
-                                    // the next variable can also have id different from `channelRightID`
-                                    // e.g. see `orthogonal/nudging` test, there is a case when the next node has id
-                                    // `freeSegmentID`. Why?
-                                    // Nevertheless, this filtering doesn't affect end result.
-                                    && vs[i + 1]->id == channelRightID)
+                                    unsatisfiedRanges.back().second)) &&
+                                    (i + 1 < vs.size()) &&
+                                    (vs[i + 1]->id == channelRightID))
                             {
                                 // There are no existing unsatisfied ranges,
                                 // or there are but they are a valid range
@@ -2956,11 +2963,13 @@ void ImproveOrthogonalRoutes::nudgeOrthogonalRoutes(size_t dimension,
                                 // so start a new unsatisfied range.
                                 // We are looking at a unsatisfied right side
                                 // where the left side was satisfied, so the
-                                // range begins at the previous variable
-                                // which should be a left channel side.
+                                // range begins at the previous variable,
+                                // the channel's left side if it has one.
                                 COLA_ASSERT(i > 0);
-                                // the previous variable can also have id different from `channelLeftID`. Why?
-                                // Nevertheless, this filtering doesn't affect end result.
+                                // A channel without a left bound has no left
+                                // side variable, so the previous variable is
+                                // then this segment's own, and the side
+                                // starts no range (see the left side above).
                                 if (vs[i - 1]->id == channelLeftID)
                                 {
                                     unsatisfiedRanges.push_back(
