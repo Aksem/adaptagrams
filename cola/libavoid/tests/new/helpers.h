@@ -25,6 +25,13 @@ inline bool compare_float(double x, double y, double epsilon = 0.001f) {
 ShapeConnectionPin *addCentrePin(ShapeRef *shape, unsigned int pinClass,
         ConnDirFlags dirs = ConnDirNone);
 
+// Adds a pin of class `pinClass` at (x, y) from the top left corner of
+// `shape`'s bounding box, visible in `dirs`. The position is passed to
+// libavoid as a proportion of the shape's width and height. libavoid decides
+// whether the pin is exclusive, as for addCentrePin().
+ShapeConnectionPin *addPinAt(ShapeRef *shape, unsigned int pinClass,
+        double x, double y, ConnDirFlags dirs);
+
 // A router that aborts the transaction the first time it reports progress
 // in phase `abortPhase` (a Router::TransactionPhases value), and sets
 // `aborted`. Later transactions run to the end.
@@ -75,6 +82,12 @@ bool routesEqual(const Polygon& a, const Polygon& b, double epsilon = 0.001);
 
 // True if every segment of `route` is horizontal or vertical.
 bool isOrthogonalRoute(const Polygon& route);
+
+// True if a segment of `route` passes through the interior of `box`.
+// Running along its border doesn't count. A segment that is neither
+// horizontal nor vertical is tested by its bounding box, so for one the
+// result can be true although the segment misses the box.
+bool routeEntersBox(const Polygon& route, const Box& box);
 
 // Finds `p` on `route`, either as a point of the route or inside one of its
 // segments, and returns the route point just before or just after it.

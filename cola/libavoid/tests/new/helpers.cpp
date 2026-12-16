@@ -46,6 +46,29 @@ ShapeConnectionPin *addCentrePin(ShapeRef *shape, unsigned int pinClass,
             ATTACH_POS_CENTRE, ATTACH_POS_CENTRE, true, 0.0, dirs);
 }
 
+ShapeConnectionPin *addPinAt(ShapeRef *shape, unsigned int pinClass,
+        double x, double y, ConnDirFlags dirs)
+{
+    Box box = shape->polygon().offsetBoundingBox(0);
+    return new ShapeConnectionPin(shape, pinClass, x / box.width(),
+            y / box.height(), true, 0.0, dirs);
+}
+
+bool routeEntersBox(const Polygon& route, const Box& box)
+{
+    for (size_t i = 1; i < route.size(); ++i)
+    {
+        const Point& a = route.ps[i - 1];
+        const Point& b = route.ps[i];
+        if ((std::min(a.x, b.x) < box.max.x) && (std::max(a.x, b.x) > box.min.x) &&
+                (std::min(a.y, b.y) < box.max.y) && (std::max(a.y, b.y) > box.min.y))
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
 bool routesEqual(const Polygon& a, const Polygon& b, double epsilon)
 {
     if (a.size() != b.size())
