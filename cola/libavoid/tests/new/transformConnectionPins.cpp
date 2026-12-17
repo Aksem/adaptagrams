@@ -112,9 +112,9 @@ class TransformConnectionPins
 //
 // The cases of absolute offsets rotated by 90 or 270 degrees, with the pins
 // transformed before the move is applied, reproduce
-// analysis/pin-rotation-order: the pins are mirrored along the wrong
-// dimension of the shape. They are disabled until it is decided which call
-// orders are allowed and those work.
+// https://github.com/Aksem/adaptagrams/issues/102: the pins are mirrored
+// along the wrong dimension of the shape. They are disabled until it is
+// decided which call orders are allowed and those work.
 TEST_P(TransformConnectionPins, PinsFollowTheShape) {
     const TransformCase& param = GetParam();
     Router router(OrthogonalRouting);

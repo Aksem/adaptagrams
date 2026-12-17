@@ -431,8 +431,8 @@ class OrthogonalFallbackRoute : public ::testing::TestWithParam<FallbackCase> {
 // nudging relies on that (see #73).
 //
 // The cases where the two ends don't line up reproduce
-// analysis/orthogonal-fallback-route: the route is a single diagonal segment
-// between the two ends. They are disabled until it is fixed.
+// https://github.com/Aksem/adaptagrams/issues/100: the route is a single
+// diagonal segment between the two ends. They are disabled until it is fixed.
 TEST_P(OrthogonalFallbackRoute, IsOrthogonal) {
     const FallbackCase& param = GetParam();
     Router router(OrthogonalRouting);

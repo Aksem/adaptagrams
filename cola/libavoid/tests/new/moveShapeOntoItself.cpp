@@ -132,9 +132,9 @@ INSTANTIATE_TEST_SUITE_P(Passing, MoveShapeOntoItself,
 // An orthogonal connector whose source is a pin on the moved shape's side,
 // visible in all directions.
 //
-// Reproduces analysis/stale-pin-after-move: after the move, the route has
-// one bend fewer and runs along A's bottom edge, inside its buffer. Disabled
-// until it is fixed.
+// Reproduces https://github.com/Aksem/adaptagrams/issues/101: after the move,
+// the route has one bend fewer and runs along A's bottom edge, inside its
+// buffer. Disabled until it is fixed.
 INSTANTIATE_TEST_SUITE_P(DISABLED_StalePin, MoveShapeOntoItself,
         ::testing::Values(
             MoveCase{"OrthogonalPinVisibleInAllDirections", OrthogonalRouting,
@@ -152,8 +152,8 @@ INSTANTIATE_TEST_SUITE_P(DISABLED_StalePin, MoveShapeOntoItself,
 // takes the bottom pin, the nearer one; after the move the connector must
 // take it too.
 // The centre pin sits where a new router places the connector's end, so a
-// fix of analysis/stale-pin-after-move that places the end there after a move
-// must still pick the bottom pin.
+// fix of #101 that places the end there after a move must still pick the
+// bottom pin.
 TEST(MoveShapeOntoItselfPinClass, PolyLineKeepsTheNearerPin) {
     Rectangle rect(Point(480, 326), Point(534, 382));
     Polygon routes[2];

@@ -42,10 +42,10 @@ class FixedRouteCrossed : public ::testing::TestWithParam<FixedRouteCase> {};
 // connector is routed.
 //
 // The orthogonal cases with a crossing penalty reproduce
-// analysis/fixed-route-crossing-penalty, for both ways of fixing the route:
-// the fixed route is replaced by (-60, 5) (0, 5) (0, 300) (-60, 300). They are
-// disabled until it is fixed. The polyline router keeps the route in this
-// scene.
+// https://github.com/Aksem/adaptagrams/issues/103, for both ways of fixing
+// the route: the fixed route is replaced by (-60, 5) (0, 5) (0, 300)
+// (-60, 300). They are disabled until it is fixed. The polyline router keeps
+// the route in this scene.
 TEST_P(FixedRouteCrossed, KeepsItsRoute) {
     const FixedRouteCase& param = GetParam();
     Router router(param.connType == ConnType_PolyLine ?

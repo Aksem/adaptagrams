@@ -47,9 +47,10 @@ class PinConnectionCost : public ::testing::TestWithParam<PinCostCase> {};
 // its cost.
 //
 // The cases where the cost has to move the route away from the nearer pin
-// at the connector's destination reproduce analysis/pin-connection-cost, for
-// orthogonal and polyline routing: the route keeps the nearer pin. They are
-// disabled until it is fixed. At the source the cost already decides.
+// at the connector's destination reproduce
+// https://github.com/Aksem/adaptagrams/issues/99, for orthogonal and polyline
+// routing: the route keeps the nearer pin. They are disabled until it is
+// fixed. At the source the cost already decides.
 TEST_P(PinConnectionCost, RouteUsesTheCheaperPin) {
     const PinCostCase& param = GetParam();
     Router router(param.connType == ConnType_PolyLine ?
