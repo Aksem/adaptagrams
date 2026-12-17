@@ -1219,8 +1219,8 @@ TEST(LongLivedRouterKnownFailures, DISABLED_RandomEdits_PolyLineAborts) {
 // Rubber-band routing, with destinations dragged. Disabled: routes of
 // connectors that weren't edited run through shapes, connectors share
 // exclusive pins, and deleting a shape that a route bends around crashes.
-// Blocked by an issue to follow for the first two (no concrete scene yet)
-// and by #68 (RubberBandRoutingShapeDeleted in rubberBandRouting.cpp).
+// Blocked by #96 for the first two (no concrete scene yet) and by #68
+// (RubberBandRoutingShapeDeleted in rubberBandRouting.cpp).
 TEST(LongLivedRouterKnownFailures, DISABLED_RandomEdits_RubberBand) {
     Variant variant{ "PolyLine_RubberBand", false, RubberBand | Aborts };
     runSeeds(variant, kSeedsOfDisabledTests, false,
@@ -1231,9 +1231,9 @@ TEST(LongLivedRouterKnownFailures, DISABLED_RandomEdits_RubberBand) {
 // through a junction. Disabled: connectors that rerouting created report
 // hasValidRoute() false, rerouting leaves out terminals, Debug builds fail an
 // assertion and Release builds crash. Blocked by #51, #81 (the assertion;
-// whether the crashes have the same cause wasn't checked) and an issue to
-// follow for the left-out terminals (no concrete scene yet). The same
-// rerouting also has the problem of #92, which the sequences didn't show.
+// whether the crashes have the same cause wasn't checked) and #97 for the
+// left-out terminals (no concrete scene yet). The same rerouting also has
+// the problem of #92, which the sequences didn't show.
 TEST(LongLivedRouterKnownFailures, DISABLED_RandomEdits_HyperedgeRerouting) {
     Variant variant{ "Orthogonal_HyperedgeRerouting", true,
             Aborts | Hyperedges | Rerouting };
