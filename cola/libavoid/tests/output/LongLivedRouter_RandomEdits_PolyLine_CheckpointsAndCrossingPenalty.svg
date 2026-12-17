@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" viewBox="-8 32 1166 936">
+<g inkscape:groupmode="layer" inkscape:label="ShapesRect">
+<rect id="rect-11" x="70" y="450" width="70" height="60" style="stroke-width: 1px; stroke: black; fill: grey; stroke-opacity: 0.5; fill-opacity: 0.4;" />
+<rect id="rect-48" x="280" y="460" width="70" height="60" style="stroke-width: 1px; stroke: black; fill: grey; stroke-opacity: 0.5; fill-opacity: 0.4;" />
+<rect id="rect-17" x="650" y="690" width="70" height="60" style="stroke-width: 1px; stroke: black; fill: grey; stroke-opacity: 0.5; fill-opacity: 0.4;" />
+<rect id="rect-18" x="1050" y="650" width="70" height="60" style="stroke-width: 1px; stroke: black; fill: grey; stroke-opacity: 0.5; fill-opacity: 0.4;" />
+<rect id="rect-12" x="430" y="490" width="70" height="60" style="stroke-width: 1px; stroke: black; fill: grey; stroke-opacity: 0.5; fill-opacity: 0.4;" />
+<rect id="rect-6" x="30" y="300" width="70" height="60" style="stroke-width: 1px; stroke: black; fill: grey; stroke-opacity: 0.5; fill-opacity: 0.4;" />
+<rect id="rect-41" x="260" y="630" width="70" height="60" style="stroke-width: 1px; stroke: black; fill: grey; stroke-opacity: 0.5; fill-opacity: 0.4;" />
+<rect id="rect-14" x="890" y="430" width="70" height="60" style="stroke-width: 1px; stroke: black; fill: grey; stroke-opacity: 0.5; fill-opacity: 0.4;" />
+<rect id="rect-10" x="1050" y="240" width="70" height="60" style="stroke-width: 1px; stroke: black; fill: grey; stroke-opacity: 0.5; fill-opacity: 0.4;" />
+<rect id="rect-9" x="640" y="260" width="70" height="60" style="stroke-width: 1px; stroke: black; fill: grey; stroke-opacity: 0.5; fill-opacity: 0.4;" />
+<rect id="rect-23" x="1040" y="830" width="70" height="60" style="stroke-width: 1px; stroke: black; fill: grey; stroke-opacity: 0.5; fill-opacity: 0.4;" />
+<rect id="rect-22" x="830" y="880" width="70" height="60" style="stroke-width: 1px; stroke: black; fill: grey; stroke-opacity: 0.5; fill-opacity: 0.4;" />
+<rect id="rect-21" x="700" y="900" width="70" height="60" style="stroke-width: 1px; stroke: black; fill: grey; stroke-opacity: 0.5; fill-opacity: 0.4;" />
+<rect id="rect-20" x="270" y="890" width="70" height="60" style="stroke-width: 1px; stroke: black; fill: grey; stroke-opacity: 0.5; fill-opacity: 0.4;" />
+<rect id="rect-19" x="80" y="900" width="70" height="60" style="stroke-width: 1px; stroke: black; fill: grey; stroke-opacity: 0.5; fill-opacity: 0.4;" />
+<rect id="rect-16" x="430" y="670" width="70" height="60" style="stroke-width: 1px; stroke: black; fill: grey; stroke-opacity: 0.5; fill-opacity: 0.4;" />
+<rect id="rect-15" x="1080" y="480" width="70" height="60" style="stroke-width: 1px; stroke: black; fill: grey; stroke-opacity: 0.5; fill-opacity: 0.4;" />
+<rect id="rect-13" x="660" y="470" width="70" height="60" style="stroke-width: 1px; stroke: black; fill: grey; stroke-opacity: 0.5; fill-opacity: 0.4;" />
+<rect id="rect-8" x="490" y="300" width="70" height="60" style="stroke-width: 1px; stroke: black; fill: grey; stroke-opacity: 0.5; fill-opacity: 0.4;" />
+<rect id="rect-7" x="240" y="280" width="70" height="60" style="stroke-width: 1px; stroke: black; fill: grey; stroke-opacity: 0.5; fill-opacity: 0.4;" />
+<rect id="rect-5" x="1030" y="40" width="70" height="60" style="stroke-width: 1px; stroke: black; fill: grey; stroke-opacity: 0.5; fill-opacity: 0.4;" />
+<rect id="rect-4" x="880" y="40" width="70" height="60" style="stroke-width: 1px; stroke: black; fill: grey; stroke-opacity: 0.5; fill-opacity: 0.4;" />
+<rect id="rect-3" x="660" y="100" width="70" height="60" style="stroke-width: 1px; stroke: black; fill: grey; stroke-opacity: 0.5; fill-opacity: 0.4;" />
+<rect id="rect-2" x="230" y="50" width="70" height="60" style="stroke-width: 1px; stroke: black; fill: grey; stroke-opacity: 0.5; fill-opacity: 0.4;" />
+<rect id="rect-1" x="40" y="80" width="70" height="60" style="stroke-width: 1px; stroke: black; fill: grey; stroke-opacity: 0.5; fill-opacity: 0.4;" />
+</g>
+<g inkscape:groupmode="layer" inkscape:label="DisplayConnectors">
+<path id="disp-47" d="M 350 490 L 500 490 L 1000 707 " style="fill: none; stroke: black; stroke-width: 1px;" />
+<path id="disp-46" d="M 200 157 L 660 100 L 950 100 L 1030 70 " style="fill: none; stroke: black; stroke-width: 1px;" />
+<path id="disp-45" d="M 200 157 L 490 360 L 600 407 " style="fill: none; stroke: black; stroke-width: 1px;" />
+<path id="disp-44" d="M 200 157 L 1000 307 " style="fill: none; stroke: black; stroke-width: 1px;" />
+<path id="disp-43" d="M 200 157 L 1040 860 " style="fill: none; stroke: black; stroke-width: 1px;" />
+<path id="disp-35" d="M 400 557 L 1080 510 " style="fill: none; stroke: black; stroke-width: 1px;" />
+<path id="disp-33" d="M 710 290 L 1030 70 " style="fill: none; stroke: black; stroke-width: 1px;" />
+<path id="disp-32" d="M 300 80 L 800 207 " style="fill: none; stroke: black; stroke-width: 1px;" />
+<path id="disp-30" d="M 640 290 L 490 300 L 70 450 L 0 507 " style="fill: none; stroke: black; stroke-width: 1px;" />
+<path id="disp-25" d="M 1080 510 L 720 750 L 600 807 " style="fill: none; stroke: black; stroke-width: 1px;" />
+<path id="disp-24" d="M 1115 540 L 1120 650 L 1120 710 L 1075 830 " style="fill: none; stroke: black; stroke-width: 1px;" />
+</g>
+</svg>
