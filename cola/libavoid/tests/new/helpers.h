@@ -78,6 +78,12 @@ bool routesEqual(const Polygon& a, const Polygon& b, double epsilon = 0.001);
 // True if every segment of `route` is horizontal or vertical.
 bool isOrthogonalRoute(const Polygon& route);
 
+// True if some part of the segment a-b lies inside the box
+// (minX, minY)-(maxX, maxY) by more than `eps`: a segment that runs along
+// the box's boundary, or touches a corner, doesn't enter it.
+bool segmentEntersBox(const Point& a, const Point& b, double minX,
+        double minY, double maxX, double maxY, double eps = 1e-6);
+
 // Finds `p` on `route`, either as a point of the route or inside one of its
 // segments, and returns the route point just before or just after it.
 // Returns false if `p` is not on the route or has no such neighbour.
