@@ -80,7 +80,9 @@ upstream changes and adds the following on top:
     the original automake build. The version is set in one place (`project()`
     in `cola/CMakeLists.txt`). Releases are tagged, follow semantic versioning
     and are listed in the [CHANGELOG](CHANGELOG.md). CI checks that each
-    release tag matches the CMake version and has a changelog entry.
+    release tag matches the CMake version and has a changelog entry, and
+    builds and tests the automake build on Linux and macOS. Upstream asks for
+    both CMake ([#82][up82]) and releases ([#14][up14]).
  *  **A working test suite and CI.** Tests use GoogleTest and run with `ctest`
     on Linux, macOS and Windows for every push and pull request. Broken
     existing tests are fixed. Many tests write SVG
@@ -89,10 +91,10 @@ upstream changes and adds the following on top:
     determinism and thread safety.
  *  **Deterministic routing.** Upstream libavoid breaks ties by comparing
     pointers, so the same input could give different routes from run to run,
-    depending on where objects were placed in memory. This fork breaks ties by
-    creation order, so the same input always gives the same routes. Unique ids
-    are also thread-safe, so several `Router`s in different threads give the
-    same result as one thread.
+    depending on where objects were placed in memory ([upstream #88][up88]).
+    This fork breaks ties by creation order, so the same input always gives
+    the same routes. Unique ids are also thread-safe, so several `Router`s in
+    different threads give the same result as one thread.
  *  **Bug fixes**, for example:
     - assertion failures in orthogonal nudging
       ([#24](https://github.com/Aksem/adaptagrams/issues/24));
@@ -101,12 +103,24 @@ upstream changes and adds the following on top:
       diagrams) in orthogonal mode;
     - libdialect parsing TGLF input inside `COLA_ASSERT`, so Release
       (`NDEBUG`) builds read nothing;
+    - a `=` meant as `==` in libavoid ([upstream #25][up25]);
  *  **API additions** in libavoid: `ConnRef::hasValidRoute()`,
     `ConnRef::hasCrossingObstacles()`, `ConnRef::setCallbackFunction()` (takes
-    a `std::function`), updating the position of a `ShapeConnectionPin`, and
+    a `std::function`), updating the position of a `ShapeConnectionPin`
+    ([upstream #7][up7]), and
     `ConnEnd::createConnEndFromJunctionRef()`.
 
 See the [CHANGELOG](CHANGELOG.md) for the full list of changes in each release.
+
+We checked every upstream issue and pull request against this fork in
+December 2026. The upstream bugs that still apply are tracked as issues here,
+each linking its upstream issue, most routing bugs with a disabled test.
+The fixes in [upstream pull request #90][up90] are tracked in
+[#98](https://github.com/Aksem/adaptagrams/issues/98), its speed-ups in
+[#57](https://github.com/Aksem/adaptagrams/issues/57). The SWIG bindings and
+the Visual Studio project files come with no promise; their known problems
+are [#114](https://github.com/Aksem/adaptagrams/issues/114) and
+[#115](https://github.com/Aksem/adaptagrams/issues/115).
 
 We don't want to split the community. We would be happy to see these changes
 merged into the original repository, and we are glad to help with that.
@@ -180,7 +194,7 @@ Use from other languages
 
 Bindings for use of the Adaptagrams libraries can be generated using [SWIG][swig]. The repository contains a SWIG interface file `cola/adaptagrams.i`. We have successfully tested and used Adaptagrams from Java and Python in this way.
 
-**Current state:** untested and can be buggy([one of issues][swigissue]).
+**Current state:** not tested in CI. The Python bindings build and route; the Java sources don't compile with a current SWIG, see [#114](https://github.com/Aksem/adaptagrams/issues/114).
 
 
 [d3]: https://d3js.org/
@@ -207,4 +221,9 @@ Bindings for use of the Adaptagrams libraries can be generated using [SWIG][swig
 [repo]: https://github.com/mjwybrow/adaptagrams/
 [brlcad]: http://brlcad.org/
 [libavoid-js]: https://github.com/Aksem/libavoid-js
-[swigissue]: https://github.com/mjwybrow/adaptagrams/issues/50
+[up7]: https://github.com/mjwybrow/adaptagrams/issues/7
+[up14]: https://github.com/mjwybrow/adaptagrams/issues/14
+[up25]: https://github.com/mjwybrow/adaptagrams/issues/25
+[up82]: https://github.com/mjwybrow/adaptagrams/issues/82
+[up88]: https://github.com/mjwybrow/adaptagrams/issues/88
+[up90]: https://github.com/mjwybrow/adaptagrams/pull/90
