@@ -115,6 +115,22 @@ jobs:
           popd
           popd
 
+      # A disabled test waits for the fix of a known bug. One that passes
+      # here means the bug may be fixed: check its issue and enable the test.
+      # In this build, not in Release: some bugs show only as a failed
+      # assertion or a sanitizer report (a leak, a use after free), and their
+      # tests pass in Release.
+      - name: Check that disabled tests still fail
+        run: tools/run-disabled-tests.sh -l disabled-tests cola/build_sanitize
+
+      - name: Upload the output of disabled tests
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: disabled-tests
+          path: disabled-tests
+          if-no-files-found: ignore
+
   release-check:
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-24.04
