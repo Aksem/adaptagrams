@@ -13,8 +13,8 @@ using namespace Avoid;
 
 // A cluster left in the router when the router is deleted.
 // Today ~Router() doesn't delete its clusters, and ~ClusterRef() aborts
-// unless the router calls it, so the cluster leaks. Disabled until it is
-// fixed.
+// unless the router calls it, so the cluster leaks. Reproduces
+// https://github.com/Aksem/adaptagrams/issues/111. Disabled until it is fixed.
 TEST(ClusterLifetime, DISABLED_RouterFreesItsClusters) {
     Router *router = new Router(PolyLineRouting);
     Rectangle rc(Point(100, 100), Point(200, 200));
@@ -25,7 +25,8 @@ TEST(ClusterLifetime, DISABLED_RouterFreesItsClusters) {
 
 // A cluster removed with Router::deleteCluster() before the router is
 // deleted. Today deleteCluster() only takes it out of the scene, and the
-// cluster leaks. Disabled until it is fixed.
+// cluster leaks. Reproduces https://github.com/Aksem/adaptagrams/issues/111.
+// Disabled until it is fixed.
 TEST(ClusterLifetime, DISABLED_DeleteClusterFreesIt) {
     Router *router = new Router(PolyLineRouting);
     Rectangle rc(Point(100, 100), Point(200, 200));

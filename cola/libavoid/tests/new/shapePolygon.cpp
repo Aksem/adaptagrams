@@ -111,7 +111,8 @@ INSTANTIATE_TEST_SUITE_P(Polygons, ShapePolygon,
 
 // Polyline routing with a repeated point, which cuts the buffer's corner at
 // (210, 90), or with the points in the opposite order, which runs along the
-// shape's edge. Disabled until it is fixed.
+// shape's edge. Reproduces https://github.com/Aksem/adaptagrams/issues/109.
+// Disabled until it is fixed.
 INSTANTIATE_TEST_SUITE_P(DISABLED_PolyLine, ShapePolygon,
         ::testing::Values(
             PolygonCase{ "RepeatedFirst", repeatedFirst(),

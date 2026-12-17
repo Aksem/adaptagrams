@@ -131,8 +131,9 @@ TEST_P(PinChoiceCrossings, FewestCrossings) {
     EXPECT_LE(properCrossings(conns), 1) << routes;
 }
 
-// Today the connectors to s6 keep the pins they were given first, and the
-// routes cross twice. Whether the router chooses pins this way always, or
+// Reproduces https://github.com/Aksem/adaptagrams/issues/108: today the
+// connectors to s6 keep the pins they were given first, and the routes cross
+// twice. Whether the router chooses pins this way always, or
 // behind an option, is still to decide; with an option, this test sets it.
 // Disabled until it is done.
 INSTANTIATE_TEST_SUITE_P(DISABLED_Penalties, PinChoiceCrossings,

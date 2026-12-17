@@ -11,7 +11,8 @@
 
 using namespace Avoid;
 
-// Every ClusterRef leaks: the router never frees it (see ClusterLifetime in
+// Every ClusterRef leaks: the router never frees it
+// (https://github.com/Aksem/adaptagrams/issues/111, ClusterLifetime in
 // clusterLifetime.cpp). Keep AddressSanitizer on for these tests, but skip
 // its leak check until that is fixed. Without AddressSanitizer, nothing
 // calls this.
@@ -126,6 +127,7 @@ INSTANTIATE_TEST_SUITE_P(Orthogonal, ClusterWithoutCornerShapes,
 // Polyline connectors fail an assertion in cost() (makepath.cpp) in Debug
 // builds, because a corner of the cluster isn't a vertex of the visibility
 // graph. Release builds route, so these cases fail in Debug only.
+// Reproduces https://github.com/Aksem/adaptagrams/issues/110.
 // Disabled until it is fixed.
 INSTANTIATE_TEST_SUITE_P(DISABLED_PolyLine, ClusterWithoutCornerShapes,
         ::testing::Values(

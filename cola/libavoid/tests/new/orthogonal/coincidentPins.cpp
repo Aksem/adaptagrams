@@ -96,8 +96,9 @@ INSTANTIATE_TEST_SUITE_P(Pins, CoincidentPinsTest,
         coincidentPinsName);
 
 // The connector ends at the pin created second, in its own class, with
-// orthogonal routing: A* finds no path, and the route is the straight line
-// from `b`'s centre to `c`'s.
+// orthogonal routing. Reproduces
+// https://github.com/Aksem/adaptagrams/issues/107: A* finds no path, and the
+// route is the straight line from `b`'s centre to `c`'s.
 // Disabled until it is fixed.
 INSTANTIATE_TEST_SUITE_P(DISABLED_SecondPin, CoincidentPinsTest,
         ::testing::Values(
