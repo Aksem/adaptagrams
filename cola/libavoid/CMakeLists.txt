@@ -215,6 +215,11 @@ if (BUILD_TESTING)
         visibilityGraphMerges
         hyperedgeImprovement
         orthogonal/shapesWithPins
+        orthogonal/coincidentPins
+        orthogonal/pinChoiceCrossings
+        shapePolygon
+        clusterCrossing
+        clusterLifetime
         junctionMerge
         transactionsOff
         connectionPinCost

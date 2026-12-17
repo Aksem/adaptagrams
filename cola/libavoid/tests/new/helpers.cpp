@@ -106,6 +106,45 @@ bool isOrthogonalRoute(const Polygon& route)
     return true;
 }
 
+bool segmentEntersBox(const Point& a, const Point& b, double minX,
+        double minY, double maxX, double maxY, double eps)
+{
+    // Clip the segment to the closed box (Liang-Barsky), then test the
+    // middle of what is left: the clipped part is a segment of the convex
+    // box, so it lies inside it if its middle does.
+    double t0 = 0.0, t1 = 1.0;
+    const double d[2] = { b.x - a.x, b.y - a.y };
+    const double lo[2] = { minX - a.x, minY - a.y };
+    const double hi[2] = { maxX - a.x, maxY - a.y };
+    for (int k = 0; k < 2; ++k)
+    {
+        if (d[k] == 0.0)
+        {
+            if ((lo[k] > 0.0) || (hi[k] < 0.0))
+            {
+                return false;
+            }
+            continue;
+        }
+        double tLo = lo[k] / d[k];
+        double tHi = hi[k] / d[k];
+        if (tLo > tHi)
+        {
+            std::swap(tLo, tHi);
+        }
+        t0 = std::max(t0, tLo);
+        t1 = std::min(t1, tHi);
+    }
+    if (t0 > t1)
+    {
+        return false;
+    }
+    const double t = (t0 + t1) / 2.0;
+    const Point m(a.x + t * d[0], a.y + t * d[1]);
+    return (m.x > minX + eps) && (m.x < maxX - eps) &&
+            (m.y > minY + eps) && (m.y < maxY - eps);
+}
+
 bool routePointBefore(const Polygon& route, const Point& p, Point& before)
 {
     // The first segment that ends at, or passes through, `p`.
