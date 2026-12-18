@@ -15,6 +15,11 @@
  * that still move it. See also nudgeSharedPaths.cpp, whose scene moves a
  * lone left side after the last segment's variable
  * (https://github.com/Aksem/adaptagrams/issues/64).
+ *
+ * These tests check the routes only, so a failure can come from any stage of
+ * routing, and nothing checks that a scene still moves the side it was
+ * reduced for. unsatisfiedRanges.cpp tests the recording of ranges on its
+ * own: when both fail, look there first.
  */
 
 using namespace Avoid;
