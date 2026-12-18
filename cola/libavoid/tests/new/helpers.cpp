@@ -127,6 +127,39 @@ bool isOrthogonalRoute(const Polygon& route)
     return true;
 }
 
+int properCrossings(const std::vector<ConnRef *>& conns)
+{
+    auto orient = [](const Point& a, const Point& b, const Point& c) {
+        const double v = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+        return (v > 1e-9) - (v < -1e-9);
+    };
+    int count = 0;
+    for (size_t i = 0; i < conns.size(); ++i)
+    {
+        for (size_t j = i + 1; j < conns.size(); ++j)
+        {
+            const PolyLine& r = conns[i]->displayRoute();
+            const PolyLine& s = conns[j]->displayRoute();
+            for (size_t m = 1; m < r.size(); ++m)
+            {
+                for (size_t n = 1; n < s.size(); ++n)
+                {
+                    const Point& p = r.ps[m - 1];
+                    const Point& q = r.ps[m];
+                    const Point& u = s.ps[n - 1];
+                    const Point& v = s.ps[n];
+                    if ((orient(p, q, u) * orient(p, q, v) < 0) &&
+                            (orient(u, v, p) * orient(u, v, q) < 0))
+                    {
+                        ++count;
+                    }
+                }
+            }
+        }
+    }
+    return count;
+}
+
 bool segmentEntersBox(const Point& a, const Point& b, double minX,
         double minY, double maxX, double maxY, double eps)
 {

@@ -95,6 +95,11 @@ bool segmentEntersBox(const Point& a, const Point& b, double minX,
 bool routeEntersBox(const Polygon& route, const Box& box,
         double eps = 1e-6);
 
+// The number of points where a segment of one route crosses a segment of
+// another, both passing through: shared end points, touching and
+// overlapping segments don't count.
+int properCrossings(const std::vector<ConnRef *>& conns);
+
 // Finds `p` on `route`, either as a point of the route or inside one of its
 // segments, and returns the route point just before or just after it.
 // Returns false if `p` is not on the route or has no such neighbour.

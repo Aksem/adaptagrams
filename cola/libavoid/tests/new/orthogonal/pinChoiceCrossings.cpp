@@ -12,46 +12,6 @@
 
 using namespace Avoid;
 
-namespace {
-
-// The number of points where a segment of one route crosses a segment of
-// another, both passing through: shared end points, touching and
-// overlapping segments don't count.
-int properCrossings(const std::vector<ConnRef *>& conns)
-{
-    auto orient = [](const Point& a, const Point& b, const Point& c) {
-        const double v = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
-        return (v > 1e-9) - (v < -1e-9);
-    };
-    int count = 0;
-    for (size_t i = 0; i < conns.size(); ++i)
-    {
-        for (size_t j = i + 1; j < conns.size(); ++j)
-        {
-            const PolyLine& r = conns[i]->displayRoute();
-            const PolyLine& s = conns[j]->displayRoute();
-            for (size_t m = 1; m < r.size(); ++m)
-            {
-                for (size_t n = 1; n < s.size(); ++n)
-                {
-                    const Point& p = r.ps[m - 1];
-                    const Point& q = r.ps[m];
-                    const Point& u = s.ps[n - 1];
-                    const Point& v = s.ps[n];
-                    if ((orient(p, q, u) * orient(p, q, v) < 0) &&
-                            (orient(u, v, p) * orient(u, v, q) < 0))
-                    {
-                        ++count;
-                    }
-                }
-            }
-        }
-    }
-    return count;
-}
-
-}  // namespace
-
 // The scene of https://github.com/mjwybrow/adaptagrams/issues/70. On the
 // left, s1 (0, 0)-(100, 50) and s2 (0, 100)-(100, 150), each with one
 // non-exclusive pin of class 1 in the middle of its right side. On the
