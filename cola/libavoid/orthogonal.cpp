@@ -35,6 +35,7 @@
 #include "libavoid/geomtypes.h"
 #include "libavoid/shape.h"
 #include "libavoid/orthogonal.h"
+#include "libavoid/nudging.h"
 #include "libavoid/connend.h"
 #include "libavoid/connector.h"
 #include "libavoid/junction.h"
@@ -47,11 +48,6 @@
 namespace Avoid {
 
 
-// IDs:
-static const int freeSegmentID  = 0;
-static const int fixedSegmentID = 1;
-static const int channelLeftID  = 2;
-static const int channelRightID = 3;
 // Weights:
 static const double freeWeight   = 0.00001;
 static const double strongWeight = 0.001;
@@ -2544,6 +2540,98 @@ class PotentialSegmentConstraint
 };
 
 
+void recordUnsatisfiedRanges(const Variables& vs,
+        std::list<UnsatisfiedRange>& unsatisfiedRanges)
+{
+    for (size_t i = 0; i < vs.size(); ++i)
+    {
+        // For each variable...
+        if (vs[i]->id != freeSegmentID)
+        {
+            // If it is a fixed segment (should stay still)...
+            if (fabs(vs[i]->finalPosition -
+                    vs[i]->desiredPosition) > 0.0001)
+            {
+                // We record ranges of unsatisfied variables based on
+                // the channel edges.
+                if (vs[i]->id == channelLeftID)
+                {
+                    // This is the left-hand-side of a channel.
+                    // A channel has a side variable only where it
+                    // is bounded (see nudging.h), so a left side
+                    // need not be followed by a right side: the
+                    // next variable can be the next segment's, or
+                    // there is none after the last segment's
+                    // channel. Only a left side followed by its
+                    // right side starts a range; a moved side that
+                    // starts none records nothing.
+                    if ((unsatisfiedRanges.empty() ||
+                            (unsatisfiedRanges.back().first !=
+                            unsatisfiedRanges.back().second)) &&
+                            (i + 1 < vs.size()) &&
+                            (vs[i + 1]->id == channelRightID))
+                    {
+                        // There are no existing unsatisfied ranges,
+                        // or there are but they are a valid range
+                        // (we've encountered the right-hand channel
+                        // edges already).
+                        // So, start a new unsatisfied range.
+                        unsatisfiedRanges.push_back(
+                                std::make_pair(i, i + 1));
+                    }
+                }
+                else if (vs[i]->id == channelRightID)
+                {
+                    // This is the right-hand-side of a channel.
+                    if (unsatisfiedRanges.empty())
+                    {
+                        // There are no existing unsatisfied ranges,
+                        // so start a new unsatisfied range.
+                        // We are looking at a unsatisfied right side
+                        // where the left side was satisfied, so the
+                        // range begins at the previous variable,
+                        // the channel's left side if it has one.
+                        // A channel without a left bound has no left
+                        // side variable, so the previous variable is
+                        // then this segment's own, and the side
+                        // starts no range (see the left side above).
+                        // A right side first in vs has no variable
+                        // before it, and starts no range either.
+                        if ((i > 0) && (vs[i - 1]->id == channelLeftID))
+                        {
+                            unsatisfiedRanges.push_back(
+                                    std::make_pair(i - 1, i));
+                        }
+                    }
+                    else
+                    {
+                        // Expand the existing range to include index.
+                        unsatisfiedRanges.back().second = i;
+                    }
+                }
+                else if (vs[i]->id == fixedSegmentID)
+                {
+                    // Fixed connector segments can also start and
+                    // extend unsatisfied variable ranges.
+                    if (unsatisfiedRanges.empty())
+                    {
+                        // There are no existing unsatisfied ranges,
+                        // so start a new unsatisfied range.
+                        unsatisfiedRanges.push_back(
+                                std::make_pair(i, i));
+                    }
+                    else
+                    {
+                        // Expand the existing range to include index.
+                        unsatisfiedRanges.back().second = i;
+                    }
+                }
+            }
+        }
+    }
+}
+
+
 class ImproveOrthogonalRoutes
 {
 public:
@@ -2908,91 +2996,21 @@ void ImproveOrthogonalRoutes::nudgeOrthogonalRoutes(size_t dimension,
         bool justAddedConstraint = false;
         bool satisfied;
 
-        typedef std::pair<size_t, size_t> UnsatisfiedRange;
         std::list<UnsatisfiedRange> unsatisfiedRanges;
         do
         {
             IncSolver f(vs, cs);
             f.solve();
 
-            for (size_t i = 0; i < vs.size(); ++i)
-            {
-                // For each variable...
-                if (vs[i]->id != freeSegmentID)
-                {
-                    // If it is a fixed segment (should stay still)...
-                    if (fabs(vs[i]->finalPosition -
-                            vs[i]->desiredPosition) > 0.0001)
-                    {
-                        // We record ranges of unsatisfied variables based on
-                        // the channel edges.
-                        if (vs[i]->id == channelLeftID)
-                        {
-                            // This is the left-hand-side of a channel.
-                            if ((unsatisfiedRanges.empty() ||
-                                    (unsatisfiedRanges.back().first !=
-                                    unsatisfiedRanges.back().second))
-                                    // the next variable can also have id different from `channelRightID`
-                                    // e.g. see `orthogonal/nudging` test, there is a case when the next node has id
-                                    // `freeSegmentID`. Why?
-                                    // Nevertheless, this filtering doesn't affect end result.
-                                    && vs[i + 1]->id == channelRightID)
-                            {
-                                // There are no existing unsatisfied ranges,
-                                // or there are but they are a valid range
-                                // (we've encountered the right-hand channel
-                                // edges already).
-                                // So, start a new unsatisfied range.
-                                unsatisfiedRanges.push_back(
-                                        std::make_pair(i, i + 1));
-                            }
-                        }
-                        else if (vs[i]->id == channelRightID)
-                        {
-                            // This is the right-hand-side of a channel.
-                            if (unsatisfiedRanges.empty())
-                            {
-                                // There are no existing unsatisfied ranges,
-                                // so start a new unsatisfied range.
-                                // We are looking at a unsatisfied right side
-                                // where the left side was satisfied, so the
-                                // range begins at the previous variable
-                                // which should be a left channel side.
-                                COLA_ASSERT(i > 0);
-                                // the previous variable can also have id different from `channelLeftID`. Why?
-                                // Nevertheless, this filtering doesn't affect end result.
-                                if (vs[i - 1]->id == channelLeftID)
-                                {
-                                    unsatisfiedRanges.push_back(
-                                            std::make_pair(i - 1, i));
-                                }
-                            }
-                            else
-                            {
-                                // Expand the existing range to include index.
-                                unsatisfiedRanges.back().second = i;
-                            }
-                        }
-                        else if (vs[i]->id == fixedSegmentID)
-                        {
-                            // Fixed connector segments can also start and
-                            // extend unsatisfied variable ranges.
-                            if (unsatisfiedRanges.empty())
-                            {
-                                // There are no existing unsatisfied ranges,
-                                // so start a new unsatisfied range.
-                                unsatisfiedRanges.push_back(
-                                        std::make_pair(i, i));
-                            }
-                            else
-                            {
-                                // Expand the existing range to include index.
-                                unsatisfiedRanges.back().second = i;
-                            }
-                        }
-                    }
-                }
-            }
+            // Record the ranges of variables whose constraints the
+            // solution doesn't satisfy. Any range makes the problem
+            // unsatisfied: when unifying, a constraint just added is
+            // rolled back; when nudging, the separations within the
+            // ranges are reduced and the problem is solved again. A
+            // moved channel side that starts no range (see nudging.h)
+            // records nothing, so if nothing else moved, the solution
+            // is accepted although the side moved.
+            recordUnsatisfiedRanges(vs, unsatisfiedRanges);
 
             // Determine if the problem was satisfied.
             satisfied = unsatisfiedRanges.empty();

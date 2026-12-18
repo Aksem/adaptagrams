@@ -41,6 +41,7 @@ libavoid_la_SOURCES = connectionpin.cpp \
 			makepath.h \
 			obstacle.h \
 			orthogonal.h \
+			nudging.h \
 			router.h \
 			shape.h \
 			timer.h \

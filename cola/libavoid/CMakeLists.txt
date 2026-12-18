@@ -201,6 +201,8 @@ if (BUILD_TESTING)
         mixedConnTypes
         orthogonal/hierarchical
         orthogonal/nudging
+        orthogonal/oneSidedChannels
+        orthogonal/unsatisfiedRanges
         checkpointReroute
         hasValidRoute
         determinism
@@ -226,6 +228,7 @@ if (BUILD_TESTING)
         fixedRoute
         transformConnectionPins
         moveShapeOntoItself
+        nudgeSharedPaths
     )
     foreach(TEST_CASE IN LISTS NEW_TEST_CASES)
         set(TARGET_NAME "")
