@@ -101,6 +101,17 @@ bool routeEntersBox(const Polygon& route, const Box& box,
 bool routePointBefore(const Polygon& route, const Point& p, Point& before);
 bool routePointAfter(const Polygon& route, const Point& p, Point& after);
 
+// The overlaps between segments of different connectors in `conns` where at
+// least one of the two is an inner segment (neither the first nor the last of
+// its route), one per line, e.g.
+// "connector 3 (17, 154)-(742, 154) and connector 5 (17, 154)-(600, 154)";
+// empty if there are none. Two segments overlap when they lie on one
+// horizontal or vertical line and share a stretch longer than `eps`; diagonal
+// segments are never reported. An overlap between two first or last segments
+// isn't reported, because several connectors can end at one point.
+std::string innerSegmentOverlaps(const std::vector<ConnRef *>& conns,
+        double eps = 1e-6);
+
 // ---- Directions (libavoid convention: y grows downward) -----------------
 
 // The sides of `origin` that `p` lies on, e.g. ConnDirUp | ConnDirLeft when

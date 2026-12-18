@@ -73,33 +73,55 @@ protected:
         }
     }
 
+    // A scene in which the solver moves a left side whose channel has no right
+    // side, followed by the next segment's variable. Shared paths are nudged
+    // apart (the default): such a side moves without the option's equality
+    // constraints. Three connectors share the pin of s0 and turn at
+    // horizontals below it. Their channels are bounded above by s0; only the
+    // longest, which passes over the shape at (220, 668), is bounded below as
+    // well.
+    void buildLeftSideWithoutRightSide() {
+        router->setRoutingOption(nudgeSharedPathsWithCommonEndPoint, true);
+        router->setRoutingParameter(shapeBufferDistance, 20);
+        router->setRoutingParameter(idealNudgingDistance, 4);
+        ShapeRef *s0 = addShape(1588, 500, 88, 124);
+        addPin(s0, 1, 35.2, 124, ConnDirDown);
+        ShapeRef *s1 = addShape(112, 12, 84, 120);
+        addPin(s1, 1, 75.6, 120, ConnDirDown);
+        ShapeRef *s2 = addShape(1156, 20, 136, 108);
+        addPin(s2, 1, 95.2, 108, ConnDirDown);
+        addPin(s2, 2, 13.6, 108, ConnDirDown);
+        addShape(220, 668, 116, 44);
+        connect(s1, 1, s0, 1);
+        connect(s0, 1, s2, 2);
+        connect(s2, 1, s0, 1);
+        router->processTransaction();
+    }
+
     Router *router;
     std::vector<ShapeRef *> shapes;
     std::vector<ConnRef *> conns;
 };
 
-// A moved left side whose channel has no right side, followed by the next
-// segment's variable. Shared paths are nudged apart (the default): such a
-// side moves without the option's equality constraints.
+// In the scene above, every route is valid, orthogonal and out of the shapes
+// it doesn't connect.
 TEST_F(OneSidedChannels, LeftSideWithoutRightSide) {
-    router->setRoutingOption(nudgeSharedPathsWithCommonEndPoint, true);
-    router->setRoutingParameter(shapeBufferDistance, 20);
-    router->setRoutingParameter(idealNudgingDistance, 4);
-    ShapeRef *s0 = addShape(1588, 500, 88, 124);
-    addPin(s0, 1, 35.2, 124, ConnDirDown);
-    ShapeRef *s1 = addShape(112, 12, 84, 120);
-    addPin(s1, 1, 75.6, 120, ConnDirDown);
-    ShapeRef *s2 = addShape(1156, 20, 136, 108);
-    addPin(s2, 1, 95.2, 108, ConnDirDown);
-    addPin(s2, 2, 13.6, 108, ConnDirDown);
-    addShape(220, 668, 116, 44);
-    connect(s1, 1, s0, 1);
-    connect(s0, 1, s2, 2);
-    connect(s2, 1, s0, 1);
-
-    router->processTransaction();
+    buildLeftSideWithoutRightSide();
     router->outputDiagramSVG(IMAGE_OUTPUT_PATH "output/OneSidedChannels_LeftSideWithoutRightSide");
     expectRoutesAvoidShapes();
+}
+
+// In the same scene, the connectors' inner segments are nudged apart: where
+// they don't fit their channels at idealNudgingDistance, the separation
+// shrinks until they do, rather than leaving them on one line.
+//
+// Reproduces https://github.com/Aksem/adaptagrams/issues/39: the
+// horizontals of all three connectors stay on one line at y = 644. Disabled
+// until it is fixed.
+TEST_F(OneSidedChannels, DISABLED_InnerSegmentsDontOverlap) {
+    buildLeftSideWithoutRightSide();
+    router->outputDiagramSVG(IMAGE_OUTPUT_PATH "output/OneSidedChannels_InnerSegmentsDontOverlap");
+    EXPECT_EQ(innerSegmentOverlaps(conns), "");
 }
 
 // A moved right side whose channel has no left side, both when it would
