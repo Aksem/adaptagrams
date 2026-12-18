@@ -328,3 +328,143 @@ TEST(Determinism, DISABLED_HyperedgeImprovementAfterRerouting) {
     });
     EXPECT_EQ(drawn.first, drawn.second);
 }
+
+// ---- Merging the connectors of a junction ----------------------------------
+// JunctionRef::removeJunctionAndMergeConnectors() keeps one of the junction's
+// two connectors and deletes the other. The one it keeps must not depend on
+// heap layout: it is the connector with the lower id. Each case merges the
+// same two connectors with objects at ascending and then descending addresses,
+// and varies what the choice could wrongly follow instead of the ids:
+// creation order (the connector created first has the lower or the higher id)
+// and which end of each connector is at the junction. Reproduces
+// https://github.com/mjwybrow/adaptagrams/issues/77, in the descending pass
+// of every case.
+
+namespace {
+
+struct MergeCase {
+    bool firstCreatedHasLowerId;
+    bool leftConnStartsAtJunction;
+    bool rightConnStartsAtJunction;
+    // The id of the connector whose end away from the junction is a free
+    // point at (-60, 0) instead of the left or right shape's pin; 0 for none.
+    unsigned pointEndId;
+};
+
+// What one pass of a merge case gives. The scene runs in the arena, which the
+// next pass overwrites, so it records plain values and the test checks them
+// afterwards: a failure reported inside the arena would be overwritten too
+// (https://github.com/Aksem/adaptagrams/issues/72).
+struct MergeResult {
+    bool merged = false;
+    unsigned keptId = 0;
+    size_t connectorsLeft = 0;
+    char ends[64] = "";
+};
+
+// Joins a shape on the left (connector `leftId`) and one on the right
+// (connector `rightId`) through a junction, merges at the junction, and
+// records the result of each pass. Returns both passes' drawings.
+std::pair<std::string, std::string> mergeBothWays(const MergeCase& c,
+        MergeResult (&result)[2])
+{
+    const unsigned leftId = c.firstCreatedHasLowerId ? 10 : 20;
+    const unsigned rightId = c.firstCreatedHasLowerId ? 20 : 10;
+    int pass = 0;
+    return routeBothWays([&](Router *router) {
+        ShapeRef *leftShape = box(router, 1, -40, -20, 0, 20);
+        new ShapeConnectionPin(leftShape, 1, ATTACH_POS_RIGHT, ATTACH_POS_CENTRE, true, 0, ConnDirRight);
+        ShapeRef *rightShape = box(router, 2, 200, 80, 240, 120);
+        new ShapeConnectionPin(rightShape, 1, ATTACH_POS_LEFT, ATTACH_POS_CENTRE, true, 0, ConnDirLeft);
+        JunctionRef *junction = new JunctionRef(router, Point(100, 50), 3);
+        const ConnEnd atJunction(junction);
+        const ConnEnd atPoint(Point(-60, 0));
+        const ConnEnd atLeft = (c.pointEndId == leftId) ? atPoint : ConnEnd(leftShape, 1);
+        const ConnEnd atRight = (c.pointEndId == rightId) ? atPoint : ConnEnd(rightShape, 1);
+        if (c.leftConnStartsAtJunction)
+            new ConnRef(router, atJunction, atLeft, leftId);
+        else
+            new ConnRef(router, atLeft, atJunction, leftId);
+        if (c.rightConnStartsAtJunction)
+            new ConnRef(router, atJunction, atRight, rightId);
+        else
+            new ConnRef(router, atRight, atJunction, rightId);
+        router->processTransaction();
+
+        MergeResult& r = result[pass++];
+        ConnRef *merged = junction->removeJunctionAndMergeConnectors();
+        router->processTransaction();
+        r.connectorsLeft = router->connRefs.size();
+        if (!merged) return;
+        r.merged = true;
+        r.keptId = merged->id();
+        const Polygon& route = merged->displayRoute();
+        const Point& a = route.ps.front();
+        const Point& b = route.ps.back();
+        const Point& first = (a < b) ? a : b;
+        const Point& last = (a < b) ? b : a;
+        snprintf(r.ends, sizeof(r.ends), "(%g, %g) (%g, %g)", first.x, first.y, last.x, last.y);
+    });
+}
+
+std::string mergeCaseName(const MergeCase& c)
+{
+    return "firstCreatedHasLowerId " + std::to_string(c.firstCreatedHasLowerId) +
+            ", leftConnStartsAtJunction " + std::to_string(c.leftConnStartsAtJunction) +
+            ", rightConnStartsAtJunction " + std::to_string(c.rightConnStartsAtJunction) +
+            ", pointEndId " + std::to_string(c.pointEndId);
+}
+
+}  // namespace
+
+// Both connectors join the junction to a shape's pin.
+TEST(Determinism, JunctionMergeKeepsTheConnectorWithTheLowerId) {
+    for (int bits = 0; bits < 8; ++bits) {
+        const MergeCase c = { (bits & 1) != 0, (bits & 2) != 0, (bits & 4) != 0, 0 };
+        SCOPED_TRACE(mergeCaseName(c));
+        MergeResult result[2];
+        auto drawn = mergeBothWays(c, result);
+        EXPECT_EQ(drawn.first, drawn.second);
+        for (int p = 0; p < 2; ++p) {
+            SCOPED_TRACE(p == 0 ? "ascending addresses" : "descending addresses");
+            EXPECT_TRUE(result[p].merged);
+            EXPECT_EQ(result[p].keptId, 10u);
+            EXPECT_EQ(result[p].connectorsLeft, 1u);
+            // The merged connector joins the two ends that were not at the
+            // junction.
+            EXPECT_STREQ(result[p].ends, "(0, 0) (200, 100)");
+        }
+    }
+}
+
+// One connector's end away from the junction is a free point. The merge
+// moves the kept connector's junction end to the deleted connector's other
+// end, which needs that end to be attached: so it merges when the connector
+// ending at the point has the lower id, and changes nothing when it has the
+// higher id, whatever the heap layout.
+TEST(Determinism, JunctionMergeWithAConnectorEndingAtAPoint) {
+    for (int bits = 0; bits < 4; ++bits) {
+        const bool firstCreatedHasLowerId = (bits & 1) != 0;
+        const unsigned pointEndId = (bits & 2) ? 20 : 10;
+        const MergeCase c = { firstCreatedHasLowerId, false, true, pointEndId };
+        SCOPED_TRACE(mergeCaseName(c));
+        MergeResult result[2];
+        auto drawn = mergeBothWays(c, result);
+        EXPECT_EQ(drawn.first, drawn.second);
+        // The pin of the shape that the connector with the other id joins.
+        const bool otherIsLeft = (pointEndId == 10) != firstCreatedHasLowerId;
+        const char *expectedEnds = otherIsLeft ? "(-60, 0) (0, 0)" : "(-60, 0) (200, 100)";
+        for (int p = 0; p < 2; ++p) {
+            SCOPED_TRACE(p == 0 ? "ascending addresses" : "descending addresses");
+            if (pointEndId == 10) {
+                EXPECT_TRUE(result[p].merged);
+                EXPECT_EQ(result[p].keptId, 10u);
+                EXPECT_EQ(result[p].connectorsLeft, 1u);
+                EXPECT_STREQ(result[p].ends, expectedEnds);
+            } else {
+                EXPECT_FALSE(result[p].merged);
+                EXPECT_EQ(result[p].connectorsLeft, 2u);
+            }
+        }
+    }
+}

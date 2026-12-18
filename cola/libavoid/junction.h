@@ -129,12 +129,21 @@ class AVOID_EXPORT JunctionRef : public Obstacle
         //! router scene and the connector deleted.  A pointer to the 
         //! remaining (merged) connector will be returned by this method.
         //!
+        //! The connector kept is the one with the lower ConnRef::id(), so
+        //! the same scene keeps the same connector whatever the heap layout
+        //! and the order its objects were created in. Its end at the junction
+        //! is moved to the other end of the deleted connector; its other end
+        //! and its id are unchanged.
+        //!
         //! Currently this method does not delete and free the Junction itself.
         //! The user needs to do this after the transaction has been 
         //! processed by the router.
         //!
         //! If there are more than two connectors attached to the junction
         //! then nothing will be changed and this method will return nullptr.
+        //! The same holds when the connector that would be deleted, the one
+        //! with the higher id, has its other end at a free point instead of
+        //! a shape's pin or a junction.
         //!
         //! @return  The merged connector, or nullptr if the junction was not
         //!          removed.
