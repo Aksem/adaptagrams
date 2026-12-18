@@ -3205,6 +3205,13 @@ void ImproveOrthogonalRoutes::simplifyOrthogonalRoutes(void)
 }
 
 
+bool boxesOverlap(const Box& a, const Box& b)
+{
+    return (a.min.x <= b.max.x) && (b.min.x <= a.max.x) &&
+           (a.min.y <= b.max.y) && (b.min.y <= a.max.y);
+}
+
+
 // Populates m_point_orders and m_shared_path_connectors_with_common_endpoints.
 void ImproveOrthogonalRoutes::buildOrthogonalNudgingOrderInfo(void)
 {
@@ -3234,6 +3241,38 @@ void ImproveOrthogonalRoutes::buildOrthogonalNudgingOrderInfo(void)
         connRoutes[ind] = connRefs[ind]->displayRoute();
     }
 
+    // Both loops below skip the pairs of routes whose bounding boxes don't
+    // meet. Examining a pair compares every point or segment of one route
+    // with every segment of the other, so examining every pair costs
+    // connectors² × segments² however far apart the routes are; a skipped
+    // pair costs at most four comparisons. The boxes of every pair are still
+    // compared, connectors² per call, and little is skipped where most
+    // routes' boxes overlap.
+    //
+    // A skipped pair has nothing to find. splitBranchingSegments() inserts
+    // into one route only a point of the other that lies strictly inside one
+    // of its segments, and countForSegment(), for two orthogonal connectors,
+    // records crossings, shared paths and point orders only at points of the
+    // two routes that are exactly equal. Either way the point belongs to both
+    // routes, so it lies in both boxes. Routes that only touch can share such
+    // a point, which is why the boxes are closed. And since an inserted point
+    // lies on a segment of its route, the boxes computed before splitting
+    // stay valid for the crossing loop.
+    //
+    // This holds exactly for horizontal and vertical segments. An orthogonal
+    // connector can also have a diagonal segment (a fixed route, or the
+    // direct line of a connector that no path reaches), and pointOnLine() can
+    // accept a point just outside a diagonal segment's box, within rounding
+    // error of one of its ends. Such a pair is skipped; examined, it fails an
+    // assertion in midVertexNumber() in debug builds, and in release builds
+    // gets a point that isn't on the segment
+    // (https://github.com/Aksem/adaptagrams/issues/73).
+    std::vector<Box> connBounds(connRefs.size());
+    for (size_t ind = 0; ind < connRefs.size(); ++ind)
+    {
+        connBounds[ind] = connRoutes[ind].offsetBoundingBox(0.0);
+    }
+
     // Do segment splitting.
     for (size_t ind1 = 0; ind1 < connRefs.size(); ++ind1)
     {
@@ -3256,6 +3295,11 @@ void ImproveOrthogonalRoutes::buildOrthogonalNudgingOrderInfo(void)
                 continue;
             }
 
+            if (!boxesOverlap(connBounds[ind1], connBounds[ind2]))
+            {
+                continue;
+            }
+
             Avoid::Polygon& route = connRoutes[ind1];
             Avoid::Polygon& route2 = connRoutes[ind2];
             splitBranchingSegments(route2, true, route);
@@ -3274,6 +3318,11 @@ void ImproveOrthogonalRoutes::buildOrthogonalNudgingOrderInfo(void)
         {
             ConnRef *conn2 = connRefs[ind2];
             if (conn2->routingType() != ConnType_Orthogonal)
+            {
+                continue;
+            }
+
+            if (!boxesOverlap(connBounds[ind1], connBounds[ind2]))
             {
                 continue;
             }
