@@ -1,7 +1,9 @@
 #include "helpers.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstdio>
+#include <sstream>
 
 size_t verticesWithSearchState(Router *router)
 {
@@ -65,6 +67,74 @@ bool routeEntersBox(const Polygon& route, const Box& box, double eps)
         }
     }
     return false;
+}
+
+namespace {
+
+// The length of the stretch that the segments a-b and c-d share, if they lie
+// on one horizontal or vertical line. Zero if they only touch, negative if
+// they lie on no such common line or have a gap between them.
+double sharedLength(const Point& a, const Point& b, const Point& c,
+        const Point& d, double eps)
+{
+    for (size_t dim = 0; dim < 2; ++dim)
+    {
+        // The segments lie on one line along `dim` if the other coordinate
+        // is the same at all four ends.
+        size_t other = 1 - dim;
+        if (std::fabs(a[other] - b[other]) <= eps &&
+                std::fabs(c[other] - d[other]) <= eps &&
+                std::fabs(a[other] - c[other]) <= eps)
+        {
+            double low = std::max(std::min(a[dim], b[dim]),
+                    std::min(c[dim], d[dim]));
+            double high = std::min(std::max(a[dim], b[dim]),
+                    std::max(c[dim], d[dim]));
+            return high - low;
+        }
+    }
+    return -1;
+}
+
+}  // namespace
+
+std::string innerSegmentOverlaps(const std::vector<ConnRef *>& conns,
+        double eps)
+{
+    std::ostringstream out;
+    for (size_t i = 0; i < conns.size(); ++i)
+    {
+        const PolyLine& r1 = conns[i]->displayRoute();
+        for (size_t j = i + 1; j < conns.size(); ++j)
+        {
+            const PolyLine& r2 = conns[j]->displayRoute();
+            // Segment k runs from point k to point k + 1; the first and the
+            // last are 0 and size() - 2.
+            for (size_t k = 0; k + 1 < r1.size(); ++k)
+            {
+                bool kAtEnd = (k == 0) || (k + 2 == r1.size());
+                for (size_t l = 0; l + 1 < r2.size(); ++l)
+                {
+                    bool lAtEnd = (l == 0) || (l + 2 == r2.size());
+                    if (kAtEnd && lAtEnd)
+                    {
+                        continue;
+                    }
+                    if (sharedLength(r1.ps[k], r1.ps[k + 1], r2.ps[l],
+                            r2.ps[l + 1], eps) > eps)
+                    {
+                        out << "connector " << conns[i]->id() << " "
+                            << pointToString(r1.ps[k]) << "-"
+                            << pointToString(r1.ps[k + 1])
+                            << " and connector " << conns[j]->id() << " "
+                            << pointToString(r2.ps[l]) << "-"
+                            << pointToString(r2.ps[l + 1]) << "\n";
+                    }
+                }
+            }
+        }
+    }
+    return out.str();
 }
 
 bool routesEqual(const Polygon& a, const Polygon& b, double epsilon)

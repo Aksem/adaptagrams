@@ -167,3 +167,43 @@ TEST(SharedPathPairs, DISABLED_UnrelatedConnectorIgnoresIdModulo65536) {
     EXPECT_EQ(routesWithUnrelatedConnector(65539),
             routesWithUnrelatedConnector(85539));
 }
+
+// ---- Segments between fixed segments ---------------------------------------
+// When the segments of a region don't fit their channel at
+// idealNudgingDistance, nudging reduces the separation until they do. Here
+// nine connectors start at one point, with the default options. A shape to
+// the right of the start makes them all leave it downward. The last segments
+// of five of them are horizontals at y = 149 and y = 159, which nudging keeps
+// in place. The other four turn at horizontals between those, below one
+// shape and above another, so they fit only at a separation of at most 2.
+
+// The four horizontals between y = 149 and y = 159 are nudged apart.
+//
+// Reproduces https://github.com/Aksem/adaptagrams/issues/121: they stay on
+// one line at y = 154. Disabled until it is fixed.
+TEST(SegmentsBetweenFixedSegments, DISABLED_InnerSegmentsDontOverlap) {
+    Avoid::Router router(Avoid::OrthogonalRouting);
+    auto addShape = [&](double x, double y, double w, double h) {
+        Avoid::Rectangle rect(Avoid::Point(x, y), Avoid::Point(x + w, y + h));
+        new Avoid::ShapeRef(&router, rect);
+    };
+    addShape(143, 128, 20, 20);
+    addShape(3, 160, 20, 20);
+    addShape(77, 10, 56, 40);
+
+    const Avoid::Point start(17, 20);
+    const Avoid::Point ends[] = {
+        Avoid::Point(742, 187), Avoid::Point(1019, 159), Avoid::Point(792, 159),
+        Avoid::Point(600, 168), Avoid::Point(600, 149), Avoid::Point(509, 159),
+        Avoid::Point(459, 168), Avoid::Point(317, 168), Avoid::Point(317, 149)
+    };
+    std::vector<Avoid::ConnRef *> conns;
+    for (const Avoid::Point& end : ends) {
+        conns.push_back(new Avoid::ConnRef(&router, Avoid::ConnEnd(start),
+                Avoid::ConnEnd(end)));
+    }
+    router.processTransaction();
+    router.outputDiagramSVG(IMAGE_OUTPUT_PATH
+            "output/SegmentsBetweenFixedSegments_InnerSegmentsDontOverlap");
+    EXPECT_EQ(innerSegmentOverlaps(conns), "");
+}
