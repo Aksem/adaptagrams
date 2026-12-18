@@ -24,6 +24,7 @@
 
 #include <cstdlib>
 #include <algorithm>
+#include <utility>
 
 #include "libavoid/junction.h"
 #include "libavoid/router.h"
@@ -200,6 +201,16 @@ ConnRef *JunctionRef::removeJunctionAndMergeConnectors(void)
     ConnEnd *connEnd2 = *curr;
     COLA_ASSERT(connEnd2->m_conn_ref != nullptr);
     COLA_ASSERT(connEnd1->m_conn_ref != nullptr);
+    // m_following_conns is ordered by address, so which of its two ends
+    // comes first depends on heap layout. Nothing in the scene's geometry
+    // tells the two connectors apart, but their ids are unique and the
+    // caller can choose them, so the connector with the lower id is kept.
+    // Two connectors with the same id are a caller error, which
+    // Router::assignId() asserts against; then the first end's is kept.
+    if (connEnd2->m_conn_ref->id() < connEnd1->m_conn_ref->id())
+    {
+        std::swap(connEnd1, connEnd2);
+    }
 
     // The second conn will be the one we will delete.
     ConnRef *conn2 = connEnd2->m_conn_ref;

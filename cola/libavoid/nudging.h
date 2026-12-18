@@ -23,6 +23,7 @@
 #include <list>
 #include <utility>
 
+#include "libavoid/geomtypes.h"
 #include "libavoid/vpsc.h"
 
 namespace Avoid {
@@ -61,6 +62,10 @@ typedef std::pair<size_t, size_t> UnsatisfiedRange;
 // moved, ranges stays as it was.
 void recordUnsatisfiedRanges(const Variables& vs,
         std::list<UnsatisfiedRange>& ranges);
+
+// True when the closed boxes a and b have at least one point in common:
+// boxes that only touch along an edge or at a corner meet.
+bool boxesOverlap(const Box& a, const Box& b);
 
 }
 
