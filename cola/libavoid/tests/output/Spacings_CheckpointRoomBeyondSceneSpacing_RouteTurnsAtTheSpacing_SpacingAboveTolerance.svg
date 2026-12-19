@@ -1,5 +1,16 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" viewBox="-208 -208 416 216">
+<svg xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" viewBox="-232.036 -230.187 440.036 335.502">
+<g id="grid" inkscape:groupmode="layer" inkscape:label="TestGrid">
+<path id="grid-x--2" d="M -200 -208 L -200 48" style="fill: none; stroke: #e0e0e0; stroke-width: 0.616296px;" />
+<path id="grid-x--1" d="M -100 -208 L -100 48" style="fill: none; stroke: #e0e0e0; stroke-width: 0.616296px;" />
+<path id="grid-x-0" d="M 0 -208 L 0 48" style="fill: none; stroke: #a0a0a0; stroke-width: 0.616296px;" />
+<path id="grid-x-1" d="M 100 -208 L 100 48" style="fill: none; stroke: #e0e0e0; stroke-width: 0.616296px;" />
+<path id="grid-x-2" d="M 200 -208 L 200 48" style="fill: none; stroke: #e0e0e0; stroke-width: 0.616296px;" />
+<path id="grid-y--2" d="M -208 -200 L 208 -200" style="fill: none; stroke: #e0e0e0; stroke-width: 0.616296px;" />
+<path id="grid-y--1" d="M -208 -100 L 208 -100" style="fill: none; stroke: #e0e0e0; stroke-width: 0.616296px;" />
+<path id="grid-y-0" d="M -208 0 L 208 0" style="fill: none; stroke: #a0a0a0; stroke-width: 0.616296px;" />
+</g>
+
 <g inkscape:groupmode="layer" inkscape:label="ShapesRect">
 </g>
 <g inkscape:groupmode="layer" inkscape:label="DisplayConnectors">
@@ -8,4 +19,22 @@
 <path d="M 0 0 L 0 40" style="fill: none; stroke: red; stroke-width: 1px; stroke-opacity: 0.7;" />
 <path d="M 0 40 L -8 32" style="fill: none; stroke: red; stroke-width: 1px; stroke-opacity: 0.7;" />
 <path d="M 0 40 L 8 32" style="fill: none; stroke: red; stroke-width: 1px; stroke-opacity: 0.7;" />
+<g id="notes" inkscape:groupmode="layer" inkscape:label="TestNotes">
+<circle id="note-checkpoint-1-0" cx="0" cy="0" r="4.62222" style="fill: none; stroke: red; stroke-width: 1px;" />
+<text id="ruler-x--2" x="-200" y="-219.093" text-anchor="middle" dominant-baseline="central" style="font-family: monospace; font-size: 7.39556px; fill: #707070;">-200</text>
+<text id="ruler-x--1" x="-100" y="-219.093" text-anchor="middle" dominant-baseline="central" style="font-family: monospace; font-size: 7.39556px; fill: #707070;">-100</text>
+<text id="ruler-x-0" x="0" y="-219.093" text-anchor="middle" dominant-baseline="central" style="font-family: monospace; font-size: 7.39556px; fill: #707070;">0</text>
+<text id="ruler-x-1" x="100" y="-219.093" text-anchor="middle" dominant-baseline="central" style="font-family: monospace; font-size: 7.39556px; fill: #707070;">100</text>
+<text id="ruler-x-2" x="200" y="-219.093" text-anchor="middle" dominant-baseline="central" style="font-family: monospace; font-size: 7.39556px; fill: #707070;">200</text>
+<text id="ruler-y--2" x="-210.311" y="-200" text-anchor="end" dominant-baseline="central" style="font-family: monospace; font-size: 7.39556px; fill: #707070;">-200</text>
+<text id="ruler-y--1" x="-210.311" y="-100" text-anchor="end" dominant-baseline="central" style="font-family: monospace; font-size: 7.39556px; fill: #707070;">-100</text>
+<text id="ruler-y-0" x="-210.311" y="0" text-anchor="end" dominant-baseline="central" style="font-family: monospace; font-size: 7.39556px; fill: #707070;">0</text>
+<path id="axes" d="M -228.338 -226.489 L -217.244 -226.489 M -220.018 -229.262 L -217.244 -226.489 L -220.018 -223.716 M -228.338 -226.489 L -228.338 -215.396 M -231.111 -218.169 L -228.338 -215.396 L -225.564 -218.169" style="fill: none; stroke: #707070; stroke-width: 0.924444px;" />
+<text id="axes-x" x="-214.933" y="-226.489" dominant-baseline="central" style="font-family: monospace; font-size: 7.39556px; fill: #707070;">x</text>
+<text id="axes-y" x="-223.716" y="-215.396" dominant-baseline="central" style="font-family: monospace; font-size: 7.39556px; fill: #707070;">y</text>
+<text id="note-text-0" x="-198.756" y="57.2444" dominant-baseline="hanging" style="font-family: monospace; font-size: 9.24444px; fill: black; white-space: pre;">idealNudgingDistance: 2e-06.</text>
+<text id="note-text-1" x="-198.756" y="69.2622" dominant-baseline="hanging" style="font-family: monospace; font-size: 9.24444px; fill: black; white-space: pre;">Expected: before nudging, the route leaves the checkpoint (red circle)</text>
+<text id="note-text-2" x="-198.756" y="81.28" dominant-baseline="hanging" style="font-family: monospace; font-size: 9.24444px; fill: black; white-space: pre;">straight down and turns 2e-06 below it, too close to show in the</text>
+<text id="note-text-3" x="-198.756" y="93.2978" dominant-baseline="hanging" style="font-family: monospace; font-size: 9.24444px; fill: black; white-space: pre;">picture.</text>
+</g>
 </svg>
