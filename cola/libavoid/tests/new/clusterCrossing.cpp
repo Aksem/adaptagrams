@@ -11,16 +11,6 @@
 
 using namespace Avoid;
 
-// Every ClusterRef leaks: the router never frees it
-// (https://github.com/Aksem/adaptagrams/issues/111, ClusterLifetime in
-// clusterLifetime.cpp). Keep AddressSanitizer on for these tests, but skip
-// its leak check until that is fixed. Without AddressSanitizer, nothing
-// calls this.
-extern "C" const char *__asan_default_options()
-{
-    return "detect_leaks=0";
-}
-
 namespace {
 
 struct ClusterCase

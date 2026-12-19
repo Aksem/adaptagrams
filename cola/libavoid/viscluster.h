@@ -60,16 +60,31 @@ class AVOID_EXPORT ClusterRef
     public:
         //! @brief  Cluster reference constructor.
         //!
-        //! Creates a cluster object reference, but does not yet place it 
-        //! into the Router scene.  You can add or remove the cluster to/from 
-        //! the scene with Router::addCluster() and Router::delCluster().  The 
-        //! cluster can effectively be moved with ClusterRef::setNewPoly() 
-        //! method.
+        //! Creates a cluster object reference and places it into the router
+        //! scene at once.  The router owns the cluster: remove and free it
+        //! with Router::deleteCluster(), or leave it to be freed when the
+        //! router is destroyed.  The cluster can effectively be moved with
+        //! ClusterRef::setNewPoly().  Connectors already routed are not
+        //! rerouted because of the new cluster: they keep their routes until
+        //! something else makes the router reroute them
+        //! (https://github.com/Aksem/adaptagrams/issues/135).
         //!
         //! The poly argument should be used to specify a polygon boundary.
         //! The rectangular boundary will be automatically generated from this.
         //! The polygon boundary could be a convex hull consisting of points
         //! from the boundaries of shapes.
+        //!
+        //! The cluster doesn't keep poly.  It copies each point whose id is
+        //! 0.  A point with any other id stands for point vn of the shape
+        //! with that id (the bend points of a polyline connector's route
+        //! carry these), and polygon() reads that point from the shape each
+        //! time.  The shape must already be in the router: with
+        //! transactions, a new shape enters it at the next
+        //! Router::processTransaction().  The rectangular boundary is
+        //! computed here and in setNewPoly(), and doesn't follow the shape
+        //! when it moves.  Deleting the shape while the cluster is in the
+        //! router makes routing read freed memory
+        //! (https://github.com/Aksem/adaptagrams/issues/134).
         //!
         //! @note Regarding IDs:
         //!       You can let libavoid manually handle IDs by not specifying
@@ -93,6 +108,9 @@ class AVOID_EXPORT ClusterRef
 // destructors and prevent generation of default destructors.
 #ifndef SWIG
         //! @brief  Cluster reference destructor.
+        //!
+        //! Do not call this yourself, instead call Router::deleteCluster().
+        //! Ownership of this object belongs to the router scene.
         ~ClusterRef();
 #endif
         //! @brief   Update the polygon boundary for this cluster.
