@@ -66,8 +66,10 @@ TEST_P(ClusterWithCornerShapes, RouteGoesAround) {
     router.processTransaction();
     const std::string name =
             (type == ConnType_Orthogonal) ? "Orthogonal" : "PolyLine";
-    router.outputDiagramSVG(IMAGE_OUTPUT_PATH
-            "output/ClusterWithCornerShapes_RouteGoesAround_" + name);
+    writeDiagramSvg(&router, IMAGE_OUTPUT_PATH
+            "output/ClusterWithCornerShapes_RouteGoesAround_" + name,
+            "Expected: the route goes around the cluster (dashed blue): no "
+            "segment of it enters the cluster.");
 
     const PolyLine& route = conn->displayRoute();
     EXPECT_TRUE(conn->hasValidRoute()) << routeToString(route);
@@ -106,8 +108,10 @@ TEST_P(ClusterWithoutCornerShapes, Routes) {
     ConnRef *conn = new ConnRef(&router, ConnEnd(c.src), ConnEnd(c.dst));
     conn->setRoutingType(c.routingType);
     router.processTransaction();
-    router.outputDiagramSVG(IMAGE_OUTPUT_PATH
-            "output/ClusterWithoutCornerShapes_Routes_" + c.name);
+    writeDiagramSvg(&router, IMAGE_OUTPUT_PATH
+            "output/ClusterWithoutCornerShapes_Routes_" + c.name,
+            "Expected: a valid route between its ends. Whether it goes "
+            "around the cluster (dashed blue) isn't checked.");
 
     EXPECT_TRUE(conn->hasValidRoute())
             << routeToString(conn->displayRoute());

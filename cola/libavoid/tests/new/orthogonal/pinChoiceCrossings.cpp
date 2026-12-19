@@ -74,9 +74,12 @@ TEST_P(PinChoiceCrossings, FewestCrossings) {
         conn->setRoutingType(ConnType_Orthogonal);
     }
     router.processTransaction();
-    router.outputDiagramSVG(IMAGE_OUTPUT_PATH
+    writeDiagramSvg(&router, IMAGE_OUTPUT_PATH
             "output/PinChoiceCrossings_FewestCrossings_" +
-            std::to_string(static_cast<int>(penalty)));
+            std::to_string(static_cast<int>(penalty)),
+            "Expected: at most 1 crossing; no route passes left of s1 and "
+            "s2.\nConnectors: s1-s3, s2-s3, s1-s6, s2-s6.",
+            { { s1, "s1" }, { s2, "s2" }, { s3, "s3" }, { s6, "s6" } });
 
     std::string routes;
     for (ConnRef *conn : conns)

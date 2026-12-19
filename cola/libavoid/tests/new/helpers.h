@@ -131,6 +131,45 @@ ConnDirFlags oppositeDirs(ConnDirFlags dirs);
 // alphanumerics and underscores.
 std::string dirsToString(ConnDirFlags dirs, const std::string& sep = "|");
 
+// ---- SVG output ----------------------------------------------------------
+
+// A text drawn on a test's SVG, e.g. the name the test gives a shape, so
+// that the note can refer to it.
+struct SvgLabel {
+    // At `at`.
+    SvgLabel(const Point& at, std::string text);
+    // At the centre of `shape`'s bounding box.
+    SvgLabel(const ShapeRef *shape, std::string text);
+
+    Point at;
+    std::string text;
+};
+
+// Writes the diagram of `router` to `path` + ".svg", as
+// Router::outputDiagramSVG(path, markers) does, and adds what a reader
+// needs to check the picture without reading the test (in the layers
+// "TestNotes" and, under the diagram, "TestGrid"):
+//  - `note` below the diagram: what to check in the picture, e.g.
+//    "Expected: at most 1 crossing; no route passes left of s1 and s2."
+//    Lines are wrapped to the width of the diagram; '\n' starts a new one.
+//  - `labels`, in blue.
+//  - the clusters (dashed) and the checkpoints of every connector (red
+//    circles), which outputDiagramSVG() doesn't draw.
+//  - rulers with the coordinates along the top and the left edge, a light
+//    grid at their ticks (darker at x = 0 and y = 0), and arrows in the
+//    corner that show the axes grow right (x) and down (y).
+// The diagram is fitted to the shapes, routes, clusters, checkpoints,
+// markers and labels, not to the router's vertices as outputDiagramSVG()
+// fits it, so two versions of libavoid that give the same routes write the
+// same file.
+// Fails the current test if the file can't be read back or written, e.g.
+// because a directory of `path` doesn't exist or isn't writable: where
+// outputDiagramSVG() skips the file without a word, a wrong path would
+// leave the test's SVG missing unnoticed.
+void writeDiagramSvg(Router *router, const std::string& path,
+        const std::string& note, const std::vector<SvgLabel>& labels = {},
+        LineReps *markers = nullptr);
+
 // ---- gtest printers ------------------------------------------------------
 
 namespace Avoid {
