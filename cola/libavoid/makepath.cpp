@@ -60,6 +60,7 @@ class ANode
         ANode *prevNode; // VertInf for the previous ANode.
         int timeStamp;   // Time-stamp used to determine exploration order of
                          // seemingly equal paths during orthogonal routing.
+        size_t heapIndex = 0;
 
         ANode(VertInf *vinf, int time)
             : inf(vinf),
@@ -201,6 +202,86 @@ bool operator()(const ANode *a, const ANode *b)
     }
     return false;
 }
+};
+
+// A* frequently lowers the cost of a queued state. Rebuilding the whole heap
+// for each such change becomes quadratic on dense orthogonal visibility graphs.
+// Keep each state's position so an update only repairs its ancestor chain.
+class ANodeHeap
+{
+public:
+    ANodeHeap() { nodes.reserve(1000); }
+    bool empty() const { return nodes.empty(); }
+    size_t size() const { return nodes.size(); }
+    ANode *front() const { return nodes.front(); }
+
+    void push(ANode *node)
+    {
+        node->heapIndex = nodes.size();
+        nodes.push_back(node);
+        siftUp(node->heapIndex);
+    }
+
+    void pop()
+    {
+        if (nodes.size() == 1)
+        {
+            nodes.pop_back();
+            return;
+        }
+        nodes.front() = nodes.back();
+        nodes.front()->heapIndex = 0;
+        nodes.pop_back();
+        siftDown(0);
+    }
+
+    void update(ANode *node, const ANode& replacement)
+    {
+        const size_t index = node->heapIndex;
+        *node = replacement;
+        node->heapIndex = index;
+        if (index > 0 && compare(nodes[(index - 1) / 2], node))
+            siftUp(index);
+        else
+            siftDown(index);
+    }
+
+private:
+    void swapNodes(size_t first, size_t second)
+    {
+        std::swap(nodes[first], nodes[second]);
+        nodes[first]->heapIndex = first;
+        nodes[second]->heapIndex = second;
+    }
+
+    void siftUp(size_t index)
+    {
+        while (index > 0)
+        {
+            const size_t parent = (index - 1) / 2;
+            if (!compare(nodes[parent], nodes[index]))
+                break;
+            swapNodes(parent, index);
+            index = parent;
+        }
+    }
+
+    void siftDown(size_t index)
+    {
+        while (2 * index + 1 < nodes.size())
+        {
+            size_t child = 2 * index + 1;
+            if (child + 1 < nodes.size() && compare(nodes[child], nodes[child + 1]))
+                ++child;
+            if (!compare(nodes[index], nodes[child]))
+                break;
+            swapNodes(index, child);
+            index = child;
+        }
+    }
+
+    std::vector<ANode *> nodes;
+    ANodeCmp compare;
 };
 
 
@@ -1002,8 +1083,6 @@ void AStarPathPrivate::search(ConnRef *lineRef, VertInf *src, VertInf *tar, Vert
         }
     } clearOnExit = { this };
 
-    ANodeCmp pendingCmp;
-
     bool isOrthogonal = (lineRef->routingType() == ConnType_Orthogonal);
 
     if (start == nullptr)
@@ -1107,8 +1186,7 @@ void AStarPathPrivate::search(ConnRef *lineRef, VertInf *src, VertInf *tar, Vert
     endPoints.push_back(tar->point);
     
     // Heap of PENDING nodes.
-    std::vector<ANode *> PENDING;
-    PENDING.reserve(1000);
+    ANodeHeap PENDING;
 
     size_t exploredCount = 0;
     ANode node, ati;
@@ -1173,7 +1251,7 @@ void AStarPathPrivate::search(ConnRef *lineRef, VertInf *src, VertInf *tar, Vert
             else
             {
                 ANode * newNode = newANode(node);
-                PENDING.push_back(newNode);
+                PENDING.push(newNode);
             }
 
             rIndx++;
@@ -1215,14 +1293,10 @@ void AStarPathPrivate::search(ConnRef *lineRef, VertInf *src, VertInf *tar, Vert
 
         // Populate the PENDING container with the first location
         ANode *newNode = newANode(node);
-        PENDING.push_back(newNode);
+        PENDING.push(newNode);
     }
 
     tar->pathNext = nullptr;
-
-    // Create a heap from PENDING for sorting
-    using std::make_heap; using std::push_heap; using std::pop_heap;
-    make_heap( PENDING.begin(), PENDING.end(), pendingCmp);
 
     // Continue until the queue is empty.
     while (!PENDING.empty())
@@ -1263,13 +1337,7 @@ void AStarPathPrivate::search(ConnRef *lineRef, VertInf *src, VertInf *tar, Vert
             }
         }
 
-        // Pop off the heap.  Actually this moves the
-        // far left value to the far right.  The node
-        // is not actually removed since the pop is to
-        // the heap and not the container.
-        pop_heap(PENDING.begin(), PENDING.end(), pendingCmp);
-        // Remove node from right (the value we pop_heap'd)
-        PENDING.pop_back();
+        PENDING.pop();
 
         // Add the bestNode into the Done set.
         bestNodeInf->aStarDoneNodes.push_back(bestNode);
@@ -1528,8 +1596,7 @@ void AStarPathPrivate::search(ConnRef *lineRef, VertInf *src, VertInf *tar, Vert
                     if (node.g < ati.g)
                     {
                         // Replace the existing node in PENDING
-                        **currInd = node;
-                        make_heap( PENDING.begin(), PENDING.end(), pendingCmp);
+                        PENDING.update(*currInd, node);
                     }
                     bNodeFound = true;
                     break;
@@ -1565,9 +1632,7 @@ void AStarPathPrivate::search(ConnRef *lineRef, VertInf *src, VertInf *tar, Vert
             {
                 // Push NewNode onto PENDING
                 ANode *newNode = newANode(node);
-                PENDING.push_back(newNode);
-                // Push NewNode onto heap
-                push_heap( PENDING.begin(), PENDING.end(), pendingCmp);
+                PENDING.push(newNode);
 
 #if 0
                 using std::cout; using std::endl;
