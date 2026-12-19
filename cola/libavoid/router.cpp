@@ -159,7 +159,7 @@ Router::~Router()
         conn = connRefs.begin();
     }
 
-    // Clusters can reference obstacle polygons; destroy them first.
+    // Delete remaining clusters.
     while (!clusterRefs.empty())
     {
         ClusterRef *cluster = clusterRefs.front();
