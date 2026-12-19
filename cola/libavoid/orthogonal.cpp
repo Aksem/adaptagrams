@@ -1759,6 +1759,69 @@ void fixConnectionPointVisibilityOnOutsideOfVisibilityGraph(Event **events,
     }
 }
 
+// Returns the sides of the scene beyond which a checkpoint needs room to
+// turn: for each side among the two of `dim` (ConnDirUp and ConnDirDown for
+// YDIM, ConnDirLeft and ConnDirRight for XDIM), whether an orthogonal
+// connector has a checkpoint on the scene's outermost line on that side
+// (`minPos` or `maxPos`, ties included) whose arrival or departure is
+// restricted to directions that include the side.
+static ConnDirFlags sidesNeedingRoomBeyondCheckpoints(Router *router,
+        size_t dim, double minPos, double maxPos)
+{
+    const ConnDirFlags minSide = (dim == YDIM) ? ConnDirUp : ConnDirLeft;
+    const ConnDirFlags maxSide = (dim == YDIM) ? ConnDirDown : ConnDirRight;
+    ConnDirFlags sides = ConnDirNone;
+    for (ConnRefList::const_iterator it = router->connRefs.begin();
+            it != router->connRefs.end(); ++it)
+    {
+        // Polyline routes don't use the orthogonal graph, and a line beyond
+        // the scene can change other orthogonal routes (a way around a
+        // cluster, for example).
+        if ((*it)->routingType() != ConnType_Orthogonal)
+        {
+            continue;
+        }
+        const std::vector<Checkpoint> checkpoints =
+                (*it)->routingCheckpoints();
+        for (size_t i = 0; i < checkpoints.size(); ++i)
+        {
+            const Checkpoint& checkpoint = checkpoints[i];
+            // ConnRef::generateCheckpointsPath() restricts a direction
+            // set only when it isn't ConnDirAll.
+            ConnDirFlags restricted = ConnDirNone;
+            if (checkpoint.arrivalDirections != ConnDirAll)
+            {
+                restricted |= checkpoint.arrivalDirections;
+            }
+            if (checkpoint.departureDirections != ConnDirAll)
+            {
+                restricted |= checkpoint.departureDirections;
+            }
+            const double pos = checkpoint.point[dim];
+            if ((restricted & minSide) && (pos <= minPos))
+            {
+                sides |= minSide;
+            }
+            if ((restricted & maxSide) && (pos >= maxPos))
+            {
+                sides |= maxSide;
+            }
+        }
+    }
+    return sides;
+}
+
+// Returns how far beyond the scene the lines added for
+// sidesNeedingRoomBeyondCheckpoints() go.
+static double roomBeyondCheckpoints(Router *router)
+{
+    // The spacing users chose between parallel segments, so that the turn
+    // looks like the gap between two routes. Without spacing any positive
+    // distance gives a route.
+    const double gap = router->routingParameter(idealNudgingDistance);
+    return (gap > 0) ? gap : 1;
+}
+
 extern void generateStaticOrthogonalVisGraph(Router *router)
 {
     const size_t n = router->m_obstacles.size();
@@ -1840,6 +1903,31 @@ extern void generateStaticOrthogonalVisGraph(Router *router)
     fixConnectionPointVisibilityOnOutsideOfVisibilityGraph(events, totalEvents,
             (ConnDirLeft | ConnDirRight));
 
+    // A checkpoint's ray toward a side gets a vertex only where a line of
+    // the other dimension crosses it, and lines exist only through shape
+    // edges and connection points. So a checkpoint with nothing beyond it
+    // on a side it must leave toward or arrive from has no edge on that side
+    // (issue #75). Each sweep adds one line beyond the scene on such a
+    // side: the line spans the scene, so it crosses the checkpoint's ray and
+    // the outer lines of the scene, and the route can turn there and come
+    // back. Every orthogonal route is searched on this graph, so other routes
+    // can take a line too (around a cluster, for example). That is why the
+    // lines are added only where a checkpoint needs them: a frame around
+    // every scene would change routes and hyperedge trees in scenes without
+    // such a checkpoint. Widening
+    // the checkpoint's visibility, as the fix above does for endpoints,
+    // would ignore the direction the caller asked for.
+    ConnDirFlags roomSides = ConnDirNone;
+    const double roomGap = roomBeyondCheckpoints(router);
+    double minEventPos = 0, maxEventPos = 0;
+    if (totalEvents > 0)
+    {
+        minEventPos = events[0]->pos;
+        maxEventPos = events[totalEvents - 1]->pos;
+        roomSides = sidesNeedingRoomBeyondCheckpoints(router, YDIM,
+                minEventPos, maxEventPos);
+    }
+
     // Process the vertical sweep -- creating candidate horizontal edges.
     // We do multiple passes over sections of the list, so we can add relevant
     // entries to the scanline that might follow, before processing them.
@@ -1888,6 +1976,19 @@ extern void generateStaticOrthogonalVisGraph(Router *router)
     for (unsigned i = 0; i < totalEvents; ++i)
     {
         delete events[i];
+    }
+
+    // Lines that span the scene: they can't overlap a line of the sweep,
+    // which lies within it, so they don't need SegmentListWrapper::insert().
+    if (roomSides & ConnDirUp)
+    {
+        segments.list().push_back(LineSegment(-DBL_MAX, DBL_MAX,
+                minEventPos - roomGap));
+    }
+    if (roomSides & ConnDirDown)
+    {
+        segments.list().push_back(LineSegment(-DBL_MAX, DBL_MAX,
+                maxEventPos + roomGap));
     }
 
     segments.list().sort();
@@ -1941,6 +2042,25 @@ extern void generateStaticOrthogonalVisGraph(Router *router)
     // fix this by giving them visibility up and down.
     fixConnectionPointVisibilityOnOutsideOfVisibilityGraph(events, totalEvents,
             (ConnDirUp | ConnDirDown));
+
+    // The vertical lines beyond checkpoints that need room (see the vertical
+    // sweep). They are intersected with the horizontal segments in sweep
+    // order: the left one before every event, the right one after.
+    roomSides = ConnDirNone;
+    if (totalEvents > 0)
+    {
+        minEventPos = events[0]->pos;
+        maxEventPos = events[totalEvents - 1]->pos;
+        roomSides = sidesNeedingRoomBeyondCheckpoints(router, XDIM,
+                minEventPos, maxEventPos);
+    }
+    // The checkpoint that needs the line has a horizontal ray toward it, so
+    // the list isn't empty and the line crosses at least that ray.
+    if ((roomSides & ConnDirLeft) && !segments.list().empty())
+    {
+        LineSegment roomLine(-DBL_MAX, DBL_MAX, minEventPos - roomGap);
+        intersectSegments(router, segments.list(), roomLine);
+    }
 
     // Process the horizontal sweep -- creating vertical visibility edges.
     thisPos = (totalEvents > 0) ? events[0]->pos : 0;
@@ -1997,6 +2117,12 @@ extern void generateStaticOrthogonalVisGraph(Router *router)
         delete events[i];
     }
     delete [] events;
+
+    if ((roomSides & ConnDirRight) && !segments.list().empty())
+    {
+        LineSegment roomLine(-DBL_MAX, DBL_MAX, maxEventPos + roomGap);
+        intersectSegments(router, segments.list(), roomLine);
+    }
 
     // Add portions of horizontal lines that are after the final vertical
     // position we considered.
