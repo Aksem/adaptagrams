@@ -1102,7 +1102,7 @@ void Router::rerouteAndCallbackConnectors(void)
     }
 
 
-    auto abandonCancelledTransaction = [&]() {
+    auto abandonCancelledTransaction = [&](bool reportCompletion) {
         // No callbacks may publish a transaction containing unfinished routes.
         for (ConnRef *connector : connRefs)
         {
@@ -1114,11 +1114,12 @@ void Router::rerouteAndCallbackConnectors(void)
         }
         // Allow processTransaction() to retry even without new scene edits.
         m_settings_changes = true;
-        performContinuationCheck(TransactionPhaseCompleted, 1, 1);
+        if (reportCompletion)
+            performContinuationCheck(TransactionPhaseCompleted, 1, 1);
     };
     if (m_abort_transaction)
     {
-        abandonCancelledTransaction();
+        abandonCancelledTransaction(true);
         return;
     }
 
@@ -1129,7 +1130,7 @@ void Router::rerouteAndCallbackConnectors(void)
     improveCrossings();
     if (m_abort_transaction)
     {
-        abandonCancelledTransaction();
+        abandonCancelledTransaction(true);
         return;
     }
 
@@ -1147,7 +1148,7 @@ void Router::rerouteAndCallbackConnectors(void)
 
     if (m_abort_transaction)
     {
-        abandonCancelledTransaction();
+        abandonCancelledTransaction(true);
         return;
     }
 
@@ -1160,6 +1161,14 @@ void Router::rerouteAndCallbackConnectors(void)
         changedHyperedgeObjs = 
                 m_hyperedge_rerouter.newAndDeletedObjectLists(index);
         deletedConns.merge(changedHyperedgeObjs.deletedConnectorList);
+    }
+
+    // Completion can still be declined. Check it before callbacks publish routes.
+    performContinuationCheck(TransactionPhaseCompleted, 1, 1);
+    if (m_abort_transaction)
+    {
+        abandonCancelledTransaction(false);
+        return;
     }
 
     // Alert connectors that they need redrawing.
@@ -1181,8 +1190,6 @@ void Router::rerouteAndCallbackConnectors(void)
         conn->performCallback();
     }
 
-    // Progress reporting.
-    performContinuationCheck(TransactionPhaseCompleted, 1, 1);
 }
 
 // Type holding a cost estimate and ConnRef.
