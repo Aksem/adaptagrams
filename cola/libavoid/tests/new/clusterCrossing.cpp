@@ -128,3 +128,49 @@ INSTANTIATE_TEST_SUITE_P(DISABLED_PolyLine, ClusterWithoutCornerShapes,
             ClusterCase{ "PolyLine_BothInside", ConnType_PolyLine,
                     Point(120, 120), Point(180, 180) }),
         clusterCaseName);
+
+// The scene of ClusterWithoutCornerShapes, with a second connector whose
+// checkpoint lies on the scene's top line. When the checkpoint must be left
+// upwards, the router adds a line above the scene for it
+// (https://github.com/Aksem/adaptagrams/issues/75, checkpointDirections.cpp).
+// Every orthogonal route is searched on the same graph, so the connector
+// that crossed the cluster can now go around it on that line, which costs
+// less than clusterCrossingPenalty. idealNudgingDistance 30 puts the line
+// above the cluster. One router is edited over two transactions: the
+// checkpoint's departure changes from ConnDirAll, which needs no room, to
+// ConnDirUp.
+TEST(ClusterWithoutCornerShapes, RoomBeyondACheckpointGivesAWayAround) {
+    Router router(OrthogonalRouting);
+    router.setRoutingParameter(idealNudgingDistance, 30);
+    Rectangle rs(Point(140, 140), Point(160, 160));
+    new ShapeRef(&router, rs);
+    Rectangle rc(Point(100, 100), Point(200, 200));
+    new ClusterRef(&router, rc);
+    Box cluster;
+    cluster.min = Point(100, 100);
+    cluster.max = Point(200, 200);
+    ConnRef *crossing = new ConnRef(&router, ConnEnd(Point(50, 120)),
+            ConnEnd(Point(250, 120)));
+    ConnRef *withCheckpoint = new ConnRef(&router, ConnEnd(Point(300, 120)),
+            ConnEnd(Point(400, 120)));
+    const Point cp(350, 120);
+    withCheckpoint->setRoutingCheckpoints({ Checkpoint(cp, ConnDirAll,
+            ConnDirAll) });
+    router.processTransaction();
+    router.outputDiagramSVG(IMAGE_OUTPUT_PATH "output/"
+            "ClusterWithoutCornerShapes_RoomBeyondACheckpointGivesAWayAround-1");
+
+    EXPECT_TRUE(routeEntersBox(crossing->displayRoute(), cluster))
+            << routeToString(crossing->displayRoute());
+
+    withCheckpoint->setRoutingCheckpoints({ Checkpoint(cp, ConnDirAll,
+            ConnDirUp) });
+    router.processTransaction();
+    router.outputDiagramSVG(IMAGE_OUTPUT_PATH "output/"
+            "ClusterWithoutCornerShapes_RoomBeyondACheckpointGivesAWayAround-2");
+
+    EXPECT_TRUE(withCheckpoint->hasValidRoute())
+            << routeToString(withCheckpoint->displayRoute());
+    EXPECT_EQ(routeToString(crossing->displayRoute()),
+            "(50, 120) (50, 90) (250, 90) (250, 120)");
+}

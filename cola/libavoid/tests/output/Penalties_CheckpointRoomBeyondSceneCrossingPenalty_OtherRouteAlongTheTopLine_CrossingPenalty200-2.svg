@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" viewBox="-8 -12 416 220">
+<g inkscape:groupmode="layer" inkscape:label="ShapesRect">
+</g>
+<g inkscape:groupmode="layer" inkscape:label="DisplayConnectors">
+<path id="disp-2" d="M 250 200 L 250 0 L 200 0 L 200 -2 L 50 -2 L 50 0 " style="fill: none; stroke: black; stroke-width: 1px;" />
+<path id="disp-1" d="M 400 100 L 400 -6 L 0 -6 L 0 60 " style="fill: none; stroke: black; stroke-width: 1px;" />
+</g>
+<path d="M 200 0 L 200 -40" style="fill: none; stroke: red; stroke-width: 1px; stroke-opacity: 0.7;" />
+<path d="M 200 -40 L 208 -32" style="fill: none; stroke: red; stroke-width: 1px; stroke-opacity: 0.7;" />
+<path d="M 200 -40 L 192 -32" style="fill: none; stroke: red; stroke-width: 1px; stroke-opacity: 0.7;" />
+</svg>

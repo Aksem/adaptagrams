@@ -294,9 +294,12 @@ void VertInf::orphan(void)
 //   ConnDirDown  - larger y         ConnDirRight - larger x
 // A diagonal offset yields two flags; coincident points yield ConnDirNone.
 //
+// Needed in C++11 by code that takes its address or binds a reference to it.
+constexpr double VertInf::directionEpsilon;
+
 ConnDirFlags VertInf::directionFrom(const VertInf *other) const
 {
-    double epsilon = 0.000001;
+    const double epsilon = VertInf::directionEpsilon;
     Point thisPoint = point;
     Point otherPoint = other->point;
     Point diff = thisPoint - otherPoint;
