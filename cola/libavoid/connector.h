@@ -95,6 +95,18 @@ class AVOID_EXPORT Checkpoint
         //! with smaller / larger y, and Avoid::ConnDirLeft /
         //! Avoid::ConnDirRight the sides with smaller / larger x.
         //!
+        //! In orthogonal routing, when the route must leave towards or come
+        //! in from a side beyond which nothing lies (no shape, junction,
+        //! connector end or other checkpoint), it turns beyond the scene on
+        //! that side, at the routing parameter Avoid::idealNudgingDistance
+        //! from the scene's outermost point (1 when that parameter is 0).
+        //! Nudging can move that segment, as any other. Every orthogonal
+        //! connector is routed on the same visibility graph, so the other
+        //! connectors in the scene can use that room too, for example to go
+        //! around a cluster they would otherwise cross, or, with
+        //! Avoid::crossingPenalty set, to avoid crossing this connector
+        //! where it leaves the scene.
+        //!
         //! @param[in] p  The Point that must be visited.
         //! @param[in] ad Avoid::ConnDirFlags denoting arrival directions for
         //!               the connector portion leading up to this checkpoint,
