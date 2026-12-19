@@ -1,9 +1,20 @@
 name: CI
 
+# A pull request runs CI on each push to it, on the result of merging it
+# into its base (not while it has a merge conflict), whether its branch is in
+# this repository or in a fork; a first-time contributor's runs wait for a
+# maintainer's approval in the Actions tab. Pushes to other branches don't
+# run CI too: a commit pushed to a pull request would run twice. master runs
+# it after each merge. A tag v* runs only release-check: its commit already
+# ran on master. A branch without a pull request can be checked by opening
+# a draft pull request, or with "Run workflow" in the Actions tab
+# (workflow_dispatch).
 on:
   push:
+    branches: [master]
+    tags: ['v*']
   pull_request:
-    types: [opened, reopened]
+  workflow_dispatch:
 
 defaults:
   run:
@@ -11,6 +22,7 @@ defaults:
 
 jobs:
   CI:
+    if: github.ref_type != 'tag'
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -97,6 +109,7 @@ jobs:
           popd
 
   sanitizers:
+    if: github.ref_type != 'tag'
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v3
