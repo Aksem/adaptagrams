@@ -1,7 +1,9 @@
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 #include <memory>
 #include <ostream>
+#include <sstream>
 #include <string>
 #include <vector>
 #include "libavoid/libavoid.h"
@@ -83,72 +85,75 @@ void expectValidRoute(ConnRef *conn)
     }
 }
 
-// The unit vector from a point towards its side `dir`, one of ConnDirUp,
-// ConnDirDown, ConnDirLeft and ConnDirRight.
-Point unitTowards(ConnDirFlags dir)
-{
-    switch (dir)
-    {
-        case ConnDirUp: return Point(0, -1);
-        case ConnDirDown: return Point(0, 1);
-        case ConnDirLeft: return Point(-1, 0);
-        case ConnDirRight: return Point(1, 0);
-        default:
-            ADD_FAILURE() << "Not a single side: " << dirsToString(dir);
-            return Point(0, 0);
-    }
-}
-
-// Adds to `markers` an arrow for each side in `dirs`, pointing the way the
-// route has to go: for arrival, from that side into `cp`; for departure, from
-// `cp` out towards that side. With several sides in `dirs`, the route has to
-// use only one of them, so the other arrows can lie off the route.
-// outputDiagramSVG() doesn't draw checkpoints, so without the arrows the SVG
-// shows neither where the checkpoint is nor which sides were requested.
+// Adds to `markers` the arrows of addCheckpointDirectionMarkers() for the
+// `kind` direction `dirs` of the checkpoint `cp`.
 void addDirectionMarkers(LineReps& markers, const Point& cp, DirKind kind,
         ConnDirFlags dirs)
 {
-    const double length = 40;
-    const double head = 8;
-    for (ConnDirFlags side : { ConnDirUp, ConnDirDown, ConnDirLeft, ConnDirRight })
-    {
-        if (!(dirs & side))
-        {
-            continue;
-        }
-        Point u = unitTowards(side);
-        Point outer(cp.x + length * u.x, cp.y + length * u.y);
-        bool arrival = (kind == DirKind::Arrival);
-        Point from = arrival ? outer : cp;
-        Point to = arrival ? cp : outer;
-        // The direction of travel, and the two strokes of the arrowhead at
-        // `to`, each 45 degrees off the shaft.
-        double dx = arrival ? -u.x : u.x;
-        double dy = arrival ? -u.y : u.y;
-        markers.push_back({ from, to });
-        markers.push_back({ to, Point(to.x - head * (dx + dy), to.y - head * (dy - dx)) });
-        markers.push_back({ to, Point(to.x - head * (dx - dy), to.y - head * (dy + dx)) });
-    }
+    addCheckpointDirectionMarkers(markers, cp,
+            (kind == DirKind::Arrival) ? dirs : ConnDirNone,
+            (kind == DirKind::Departure) ? dirs : ConnDirNone);
 }
 
-// Writes the diagram of `router`, with `markers`, to an SVG file named after
-// the running test: its full gtest name with each '/' replaced by '_', e.g.
+// What to check in the SVG of a connector from `src` to `dst` whose
+// checkpoint has the `kind` direction restricted to `dirs`, drawn by
+// addDirectionMarkers().
+std::string checkpointNote(DirKind kind, ConnDirFlags dirs, const Point& src,
+        const Point& dst)
+{
+    const bool oneSide = (dirs == ConnDirUp) || (dirs == ConnDirDown) ||
+            (dirs == ConnDirLeft) || (dirs == ConnDirRight);
+    return std::string("Expected: the route ") +
+            (kind == DirKind::Arrival ? "enters" : "leaves") +
+            " the checkpoint (red circle) along " +
+            (oneSide ? "the red arrow" : "one of the red arrows") + ".\n"
+            "The route runs from " + pointToString(src) + " to " +
+            pointToString(dst) + ".";
+}
+
+// Writes the diagram of `router`, with `note`, `markers` and `labels`, to an
+// SVG file
+// named after the running test: its full gtest name with each '/' replaced by '_', e.g.
 // CheckpointDirectionsTests_CheckpointDirections_RouteUsesRequestedSideOfCheckpoint_ArrivalUp_src0x0_dst400x400.
 // The full name keeps the instantiation prefix and the parameter name, so
 // every case gets its own file and the file name is what --gtest_filter
 // matches. A '/' left in it would put the file in a directory that doesn't
-// exist, and outputDiagramSVG() skips a file it can't open without an error.
-// The rest of the test names in this file are letters, digits and '_'.
+// exist. The rest of the test names in this file are letters, digits and '_'.
 // A test that writes several diagrams gives each a `suffix` ("-1", "-2", ...).
-void writeSvg(Router *router, LineReps *markers = nullptr,
-        const std::string& suffix = "")
+void writeSvg(Router *router, const std::string& note,
+        LineReps *markers = nullptr, const std::string& suffix = "",
+        const std::vector<SvgLabel>& labels = {})
 {
     const ::testing::TestInfo *info =
             ::testing::UnitTest::GetInstance()->current_test_info();
     std::string name = std::string(info->test_suite_name()) + "_" + info->name()
             + suffix;
     std::replace(name.begin(), name.end(), '/', '_');
-    router->outputDiagramSVG(IMAGE_OUTPUT_PATH "output/" + name, markers);
+    writeDiagramSvg(router, IMAGE_OUTPUT_PATH "output/" + name, note, labels,
+            markers);
+}
+
+// `value` for a note, with the fewest significant digits from 6 on that read
+// back as the same double, e.g. "4", "0.001", "2e-06" or "1e+11".
+std::string noteNumber(double value)
+{
+    // From 6 significant digits on, as the stream's default, so that 400
+    // isn't written "4e+02"; 17 always read back as the same double.
+    // strtod(), unlike stod(), doesn't throw when the text of a value near
+    // the limits of double reads back out of range.
+    std::string text;
+    for (int precision = 6; precision <= 17; ++precision)
+    {
+        std::ostringstream out;
+        out.precision(precision);
+        out << value;
+        text = out.str();
+        if (std::strtod(text.c_str(), nullptr) == value)
+        {
+            break;
+        }
+    }
+    return text;
 }
 
 // One checkpoint with either the arrival or the departure direction
@@ -207,7 +212,7 @@ TEST_P(CheckpointDirections, RouteUsesRequestedSideOfCheckpoint) {
     router->processTransaction();
     LineReps markers;
     addDirectionMarkers(markers, kCheckpoint, p.kind, p.dir);
-    writeSvg(router.get(), &markers);
+    writeSvg(router.get(), checkpointNote(p.kind, p.dir, p.src, p.dst), &markers);
 
     expectValidRoute(conn);
     expectNeighbourOnSide(conn->displayRoute(), kCheckpoint, p.kind, p.dir);
@@ -286,7 +291,11 @@ TEST_P(CheckpointBothDirections, RouteUsesRequestedSidesOfCheckpoint) {
     LineReps markers;
     addDirectionMarkers(markers, kCheckpoint, DirKind::Arrival, p.arrival);
     addDirectionMarkers(markers, kCheckpoint, DirKind::Departure, p.departure);
-    writeSvg(router.get(), &markers);
+    writeSvg(router.get(), "Expected: the route enters the checkpoint (red "
+            "circle) along the red arrow that points into it, and leaves "
+            "along the one that points out.\nThe route runs from " +
+            pointToString(p.src) + " to " + pointToString(p.dst) + ".",
+            &markers);
 
     expectValidRoute(conn);
     Polygon route = conn->displayRoute();
@@ -362,7 +371,7 @@ TEST_P(CheckpointDirectionsPolyLine, RouteUsesRequestedSideOfCheckpoint) {
     router->processTransaction();
     LineReps markers;
     addDirectionMarkers(markers, kCheckpoint, p.kind, p.dir);
-    writeSvg(router.get(), &markers);
+    writeSvg(router.get(), checkpointNote(p.kind, p.dir, p.src, p.dst), &markers);
 
     expectValidRoute(conn);
     expectNeighbourOnSide(conn->displayRoute(), kCheckpoint, p.kind, p.dir);
@@ -400,7 +409,8 @@ TEST(CheckpointDirectionsControl, PinConnDirUpLeavesTowardsSmallerY) {
     addCentrePin(shape, 1, ConnDirUp);
     ConnRef *conn = new ConnRef(router.get(), ConnEnd(shape, 1), ConnEnd(Point(400, 400)));
     router->processTransaction();
-    writeSvg(router.get());
+    writeSvg(router.get(), "Expected: the route leaves the shape's centre "
+            "pin, which is visible only Up, upwards (towards smaller y).");
 
     Polygon route = conn->displayRoute();
     ASSERT_GE(route.size(), 2u);
@@ -483,7 +493,7 @@ TEST_P(CheckpointDirectionBeyondOutermostPoint, RouteUsesRequestedSideOfCheckpoi
     router->processTransaction();
     LineReps markers;
     addDirectionMarkers(markers, kCheckpoint, p.kind, p.dir);
-    writeSvg(router.get(), &markers);
+    writeSvg(router.get(), checkpointNote(p.kind, p.dir, src, dst), &markers);
 
     expectValidRoute(conn);
     expectNeighbourOnSide(conn->displayRoute(), kCheckpoint, p.kind, p.dir);
@@ -546,7 +556,9 @@ TEST(CheckpointRoomBeyondScene, ArrivalAndDepartureAtACorner) {
     LineReps markers;
     addDirectionMarkers(markers, cp, DirKind::Arrival, ConnDirLeft);
     addDirectionMarkers(markers, cp, DirKind::Departure, ConnDirDown);
-    writeSvg(&router, &markers);
+    writeSvg(&router, "Expected: the route enters the checkpoint (red "
+            "circle) from the left and leaves it downwards, along the red "
+            "arrows.", &markers);
 
     expectRouteUsesSide(conn, cp, DirKind::Arrival, ConnDirLeft);
     expectRouteUsesSide(conn, cp, DirKind::Departure, ConnDirDown);
@@ -561,13 +573,14 @@ class CheckpointRoomBeyondSceneTie : public ::testing::TestWithParam<DirKind> {
 TEST_P(CheckpointRoomBeyondSceneTie, EndsOnTheCheckpointLine) {
     const DirKind kind = GetParam();
     Router router(OrthogonalRouting);
-    ConnRef *conn = new ConnRef(&router, ConnEnd(Point(0, 200)),
-            ConnEnd(Point(400, 200)));
+    const Point src(0, 200);
+    const Point dst(400, 200);
+    ConnRef *conn = new ConnRef(&router, ConnEnd(src), ConnEnd(dst));
     conn->setRoutingCheckpoints({ checkpointWith(kCheckpoint, kind, ConnDirDown) });
     router.processTransaction();
     LineReps markers;
     addDirectionMarkers(markers, kCheckpoint, kind, ConnDirDown);
-    writeSvg(&router, &markers);
+    writeSvg(&router, checkpointNote(kind, ConnDirDown, src, dst), &markers);
 
     expectRouteUsesSide(conn, kCheckpoint, kind, ConnDirDown);
 }
@@ -590,7 +603,9 @@ TEST(CheckpointRoomBeyondScene, TwoCheckpointsOfOneConnector) {
     LineReps markers;
     addDirectionMarkers(markers, first, DirKind::Departure, ConnDirDown);
     addDirectionMarkers(markers, second, DirKind::Arrival, ConnDirDown);
-    writeSvg(&router, &markers);
+    writeSvg(&router, "Expected: the route leaves the left checkpoint (red "
+            "circle) downwards and enters the right one from below, along "
+            "the red arrows.", &markers);
 
     expectRouteUsesSide(conn, first, DirKind::Departure, ConnDirDown);
     expectRouteUsesSide(conn, second, DirKind::Arrival, ConnDirDown);
@@ -614,7 +629,10 @@ TEST(CheckpointRoomBeyondScene, TwoConnectorsShareTheRoom) {
     LineReps markers;
     addDirectionMarkers(markers, cpA, DirKind::Departure, ConnDirDown);
     addDirectionMarkers(markers, cpB, DirKind::Departure, ConnDirDown);
-    writeSvg(&router, &markers);
+    writeSvg(&router, "Expected: both routes leave their checkpoint (red "
+            "circles) downwards, along the red arrows, and no segment of one "
+            "lies on top of a segment of the other, but for their first and "
+            "last segments.", &markers);
 
     expectRouteUsesSide(a, cpA, DirKind::Departure, ConnDirDown);
     expectRouteUsesSide(b, cpB, DirKind::Departure, ConnDirDown);
@@ -658,7 +676,21 @@ TEST_P(CheckpointRoomBeyondSceneSpacing, RouteTurnsAtTheSpacing) {
     router.processTransaction();
     LineReps markers;
     addDirectionMarkers(markers, cp, DirKind::Departure, ConnDirDown);
-    writeSvg(&router, &markers);
+    const std::string turn = "straight down and turns " +
+            noteNumber(c.turn) + " below it";
+    // The SVG gives coordinates 6 significant digits, so at 1e11 the whole
+    // scene, note included, would lie on one point: that case writes none.
+    if (std::fabs(c.offset) < 1e6)
+    {
+        writeSvg(&router, "idealNudgingDistance: " + noteNumber(c.spacing) +
+                ".\nExpected: " + ((c.turn > 0.01) ?
+                        "the route leaves the checkpoint (red circle) "
+                        "downwards, along the red arrow; before nudging, it "
+                        "leaves " + turn + "." :
+                        "before nudging, the route leaves the checkpoint (red "
+                        "circle) " + turn + ", too close to show in the "
+                        "picture."), &markers);
+    }
 
     expectValidRoute(conn);
     const Polygon& route = conn->route();
@@ -713,7 +745,11 @@ TEST(CheckpointRoomBeyondScene, EitherSideTakesTheShorterWay) {
     LineReps markers;
     addDirectionMarkers(markers, kCheckpoint, DirKind::Departure,
             ConnDirUp | ConnDirDown);
-    writeSvg(&router, &markers, "-1");
+    writeSvg(&router, "Expected: of the two red arrows, the route leaves "
+            "the checkpoint (red circle) downwards, and turns " +
+            noteNumber(router.routingParameter(idealNudgingDistance)) +
+            " below it. It is shorter than in -2, where it must leave "
+            "upwards.", &markers, "-1");
     expectRouteUsesSide(conn, kCheckpoint, DirKind::Departure, ConnDirDown);
     Point after;
     ASSERT_TRUE(routePointAfter(conn->displayRoute(), kCheckpoint, after));
@@ -727,7 +763,9 @@ TEST(CheckpointRoomBeyondScene, EitherSideTakesTheShorterWay) {
     router.processTransaction();
     LineReps upMarkers;
     addDirectionMarkers(upMarkers, kCheckpoint, DirKind::Departure, ConnDirUp);
-    writeSvg(&router, &upMarkers, "-2");
+    writeSvg(&router, "Expected: the route leaves the checkpoint (red circle) "
+            "upwards, along the red arrow, and is longer than in -1, where it "
+            "may also leave downwards.", &upMarkers, "-2");
     expectRouteUsesSide(conn, kCheckpoint, DirKind::Departure, ConnDirUp);
     EXPECT_LT(eitherLength, length(conn->displayRoute()))
             << routeToString(conn->displayRoute());
@@ -771,8 +809,34 @@ TEST_P(CheckpointRoomBeyondSceneOtherRoutes, StayTheSame) {
         withCheckpoint->setRoutingCheckpoints({ Checkpoint(Point(650, 200),
                 ConnDirAll, needsRoom ? ConnDirDown : ConnDirAll) });
         router.processTransaction();
-        writeSvg(&router, nullptr, needsRoom ? "-2" : "-1");
-        if (needsRoom && (type == ConnType_Orthogonal))
+        const bool checked = needsRoom && (type == ConnType_Orthogonal);
+        LineReps markers;
+        if (checked)
+        {
+            addDirectionMarkers(markers, Point(650, 200), DirKind::Departure,
+                    ConnDirDown);
+        }
+        std::string note = needsRoom ?
+                "withCheckpoint must leave its checkpoint (red circle) "
+                "downwards.\nExpected: the routes of fromPin and around are "
+                "the same as in -1, where it may leave in any direction." :
+                "withCheckpoint may leave its checkpoint (red circle) in any "
+                "direction.\nExpected: the routes of fromPin and around are "
+                "the same as in -2, where it must leave downwards.";
+        if (checked)
+        {
+            note += " withCheckpoint leaves it along the red arrow.";
+        }
+        else if (needsRoom)
+        {
+            note += " withCheckpoint is a polyline connector, which can't "
+                    "leave a checkpoint towards a side with nothing beyond "
+                    "it yet (#129): its route isn't checked.";
+        }
+        writeSvg(&router, note, &markers, needsRoom ? "-2" : "-1",
+                { { Point(500, 50), "fromPin" }, { Point(0, 150), "around" },
+                  { Point(600, 0), "withCheckpoint" } });
+        if (checked)
         {
             // The room exists: the checkpoint is left downwards.
             expectRouteUsesSide(withCheckpoint, Point(650, 200),
@@ -819,7 +883,16 @@ TEST_P(CheckpointRoomBeyondSceneCrossingPenalty, OtherRouteAlongTheTopLine) {
     const Point cp(200, 0);
     conn->setRoutingCheckpoints({ Checkpoint(cp, ConnDirAll, ConnDirAll) });
     router.processTransaction();
-    writeSvg(&router, nullptr, "-1");
+    const std::vector<SvgLabel> labels = { { Point(400, 100), "other" },
+            { Point(250, 200), "conn" } };
+    // The test checks the route before nudging, which the picture doesn't
+    // show.
+    const std::string unnudged = "before nudging (the picture shows it "
+            "after nudging, a little higher)";
+    writeSvg(&router, "crossingPenalty: " + noteNumber(penalty) +
+            ".\nExpected: the highest point of other is at y = " +
+            ((penalty > 0) ? "0, the scene's top line, " + unnudged :
+                    std::string("60")) + ".", nullptr, "-1", labels);
 
     auto minY = [](const Polygon& route) {
         double y = route.ps[0].y;
@@ -838,7 +911,12 @@ TEST_P(CheckpointRoomBeyondSceneCrossingPenalty, OtherRouteAlongTheTopLine) {
     router.processTransaction();
     LineReps markers;
     addDirectionMarkers(markers, cp, DirKind::Departure, ConnDirUp);
-    writeSvg(&router, &markers, "-2");
+    writeSvg(&router, "crossingPenalty: " + noteNumber(penalty) +
+            ".\nExpected: conn leaves the checkpoint (red circle) upwards, "
+            "along the red arrow, and the highest point of other is at y = " +
+            ((penalty > 0) ? noteNumber(-room) + ", on the line added "
+                    "above the scene, " + unnudged : std::string("60")) + ".",
+            &markers, "-2", labels);
 
     expectRouteUsesSide(conn, cp, DirKind::Departure, ConnDirUp);
     EXPECT_EQ(minY(other->route()), (penalty > 0) ? -room : 60)
@@ -905,7 +983,32 @@ TEST_P(CheckpointRoomBeyondSceneNotNeeded, GraphStaysWithinTheScene) {
         }
     }
     router.processTransaction();
-    writeSvg(&router);
+    std::string route;
+    switch (kind)
+    {
+        case NotNeeded::PointsIntoScene:
+        case NotNeeded::ShapeBeyond:
+            // An orthogonal route can't do that without turning back on
+            // itself.
+            route = "The checkpoint (red circle) is entered from and left "
+                    "towards one side, which the router finds no route for: "
+                    "the diagonal is the fallback of #100. ";
+            break;
+        case NotNeeded::PolyLineConnector:
+            route = "The connector is polyline, which can't use a checkpoint "
+                    "direction towards a side with nothing beyond it yet "
+                    "(#129): the route leaves out the checkpoint (red "
+                    "circle). ";
+            break;
+        case NotNeeded::FixedRoute:
+            route = "The connector has a fixed route. ";
+            break;
+    }
+    writeSvg(&router, route + "The route isn't checked.\nExpected: no "
+            "vertex of the visibility graph lies outside the scene, x 0 to " +
+            noteNumber(scene.max.x) + " and y 0 to " +
+            noteNumber(scene.max.y) + ". The picture doesn't show the graph: "
+            "the test checks it.");
 
     for (VertInf *vertex = router.vertices.connsBegin();
             vertex != router.vertices.end(); vertex = vertex->lstNext)
@@ -940,24 +1043,27 @@ TEST(CheckpointRoomBeyondScene, EditedRouter) {
     conn->setRoutingCheckpoints({ Checkpoint(kCheckpoint, ConnDirAll, ConnDirDown) });
     LineReps markers;
     addDirectionMarkers(markers, kCheckpoint, DirKind::Departure, ConnDirDown);
-    auto check = [&](const std::string& step) {
+    auto check = [&](const std::string& step, const std::string& scene) {
         router.processTransaction();
-        writeSvg(&router, &markers, step);
+        writeSvg(&router, scene + "\nExpected: the route leaves the "
+                "checkpoint (red circle) downwards, along the red arrow.",
+                &markers, step);
         SCOPED_TRACE("step " + step);
         expectRouteUsesSide(conn, kCheckpoint, DirKind::Departure, ConnDirDown);
     };
-    check("-1");
+    check("-1", "No shape.");
 
     Rectangle beyond(Point(190, 290), Point(210, 310));
     ShapeRef *shape = new ShapeRef(&router, beyond);
-    check("-2");
+    check("-2", "A shape added below the checkpoint.");
 
     Rectangle aside(Point(500, 0), Point(520, 20));
     router.moveShape(shape, aside);
-    check("-3");
+    check("-3", "The shape moved to (500, 0), where nothing lies below the "
+            "checkpoint.");
 
     router.deleteShape(shape);
-    check("-4");
+    check("-4", "The shape deleted.");
 }
 
 // One router over two transactions: the checkpoint's connector has a fixed
@@ -974,9 +1080,10 @@ TEST(CheckpointRoomBeyondScene, FixedRouteCleared) {
     fixed.ps = { Point(0, 0), Point(0, 200), Point(400, 200), Point(400, 0) };
     conn->setFixedRoute(fixed);
     router.processTransaction();
-    LineReps markers;
-    addDirectionMarkers(markers, kCheckpoint, DirKind::Departure, ConnDirDown);
-    writeSvg(&router, &markers, "-1");
+    writeSvg(&router, "The connector has a fixed route.\nExpected: no "
+            "vertex of the visibility graph lies outside the scene, x 0 to "
+            "400 and y 0 to 200. The picture doesn't show the graph: the "
+            "test checks it.", nullptr, "-1");
     for (VertInf *vertex = router.vertices.connsBegin();
             vertex != router.vertices.end(); vertex = vertex->lstNext)
     {
@@ -987,7 +1094,11 @@ TEST(CheckpointRoomBeyondScene, FixedRouteCleared) {
 
     conn->clearFixedRoute();
     router.processTransaction();
-    writeSvg(&router, &markers, "-2");
+    LineReps markers;
+    addDirectionMarkers(markers, kCheckpoint, DirKind::Departure, ConnDirDown);
+    writeSvg(&router, "The fixed route cleared.\nExpected: the route leaves "
+            "the checkpoint (red circle) downwards, along the red arrow.",
+            &markers, "-2");
     expectRouteUsesSide(conn, kCheckpoint, DirKind::Departure, ConnDirDown);
 }
 

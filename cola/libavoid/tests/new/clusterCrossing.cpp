@@ -1,4 +1,5 @@
 #include <string>
+#include <vector>
 
 #include "libavoid/libavoid.h"
 #include "gtest/gtest.h"
@@ -56,8 +57,10 @@ TEST_P(ClusterWithCornerShapes, RouteGoesAround) {
     router.processTransaction();
     const std::string name =
             (type == ConnType_Orthogonal) ? "Orthogonal" : "PolyLine";
-    router.outputDiagramSVG(IMAGE_OUTPUT_PATH
-            "output/ClusterWithCornerShapes_RouteGoesAround_" + name);
+    writeDiagramSvg(&router, IMAGE_OUTPUT_PATH
+            "output/ClusterWithCornerShapes_RouteGoesAround_" + name,
+            "Expected: the route goes around the cluster (dashed blue): no "
+            "segment of it enters the cluster.");
 
     const PolyLine& route = conn->displayRoute();
     EXPECT_TRUE(conn->hasValidRoute()) << routeToString(route);
@@ -96,8 +99,10 @@ TEST_P(ClusterWithoutCornerShapes, Routes) {
     ConnRef *conn = new ConnRef(&router, ConnEnd(c.src), ConnEnd(c.dst));
     conn->setRoutingType(c.routingType);
     router.processTransaction();
-    router.outputDiagramSVG(IMAGE_OUTPUT_PATH
-            "output/ClusterWithoutCornerShapes_Routes_" + c.name);
+    writeDiagramSvg(&router, IMAGE_OUTPUT_PATH
+            "output/ClusterWithoutCornerShapes_Routes_" + c.name,
+            "Expected: a valid route between its ends. Whether it goes "
+            "around the cluster (dashed blue) isn't checked.");
 
     EXPECT_TRUE(conn->hasValidRoute())
             << routeToString(conn->displayRoute());
@@ -157,8 +162,14 @@ TEST(ClusterWithoutCornerShapes, RoomBeyondACheckpointGivesAWayAround) {
     withCheckpoint->setRoutingCheckpoints({ Checkpoint(cp, ConnDirAll,
             ConnDirAll) });
     router.processTransaction();
-    router.outputDiagramSVG(IMAGE_OUTPUT_PATH "output/"
-            "ClusterWithoutCornerShapes_RoomBeyondACheckpointGivesAWayAround-1");
+    const std::string path = IMAGE_OUTPUT_PATH
+            "output/ClusterWithoutCornerShapes_RoomBeyondACheckpointGivesAWayAround";
+    const std::vector<SvgLabel> labels = { { Point(50, 120), "crossing" },
+            { Point(400, 120), "withCheckpoint" } };
+    writeDiagramSvg(&router, path + "-1", "withCheckpoint may leave its "
+            "checkpoint (red circle) in any direction.\nExpected, as the "
+            "control for -2: crossing enters the cluster (dashed blue).",
+            labels);
 
     EXPECT_TRUE(routeEntersBox(crossing->displayRoute(), cluster))
             << routeToString(crossing->displayRoute());
@@ -166,8 +177,13 @@ TEST(ClusterWithoutCornerShapes, RoomBeyondACheckpointGivesAWayAround) {
     withCheckpoint->setRoutingCheckpoints({ Checkpoint(cp, ConnDirAll,
             ConnDirUp) });
     router.processTransaction();
-    router.outputDiagramSVG(IMAGE_OUTPUT_PATH "output/"
-            "ClusterWithoutCornerShapes_RoomBeyondACheckpointGivesAWayAround-2");
+    LineReps markers;
+    addCheckpointDirectionMarkers(markers, cp, ConnDirNone, ConnDirUp);
+    writeDiagramSvg(&router, path + "-2", "withCheckpoint must leave its "
+            "checkpoint (red circle) upwards (red arrow).\nExpected: "
+            "withCheckpoint has a valid route, and crossing goes over the "
+            "cluster (dashed blue) on the line y = 90 added above the scene: "
+            "(50, 120) (50, 90) (250, 90) (250, 120).", labels, &markers);
 
     EXPECT_TRUE(withCheckpoint->hasValidRoute())
             << routeToString(withCheckpoint->displayRoute());

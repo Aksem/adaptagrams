@@ -1,5 +1,19 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" viewBox="-8 -8 716 216">
+<svg xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" viewBox="-70.0089 -46.1867 778.009 340.062">
+<g id="grid" inkscape:groupmode="layer" inkscape:label="TestGrid">
+<path id="grid-x-0" d="M 0 -8 L 0 215.911" style="fill: none; stroke: #a0a0a0; stroke-width: 1.06074px;" />
+<path id="grid-x-1" d="M 100 -8 L 100 215.911" style="fill: none; stroke: #e0e0e0; stroke-width: 1.06074px;" />
+<path id="grid-x-2" d="M 200 -8 L 200 215.911" style="fill: none; stroke: #e0e0e0; stroke-width: 1.06074px;" />
+<path id="grid-x-3" d="M 300 -8 L 300 215.911" style="fill: none; stroke: #e0e0e0; stroke-width: 1.06074px;" />
+<path id="grid-x-4" d="M 400 -8 L 400 215.911" style="fill: none; stroke: #e0e0e0; stroke-width: 1.06074px;" />
+<path id="grid-x-5" d="M 500 -8 L 500 215.911" style="fill: none; stroke: #e0e0e0; stroke-width: 1.06074px;" />
+<path id="grid-x-6" d="M 600 -8 L 600 215.911" style="fill: none; stroke: #e0e0e0; stroke-width: 1.06074px;" />
+<path id="grid-x-7" d="M 700 -8 L 700 215.911" style="fill: none; stroke: #e0e0e0; stroke-width: 1.06074px;" />
+<path id="grid-y-0" d="M -28.64 0 L 708 0" style="fill: none; stroke: #a0a0a0; stroke-width: 1.06074px;" />
+<path id="grid-y-1" d="M -28.64 100 L 708 100" style="fill: none; stroke: #e0e0e0; stroke-width: 1.06074px;" />
+<path id="grid-y-2" d="M -28.64 200 L 708 200" style="fill: none; stroke: #e0e0e0; stroke-width: 1.06074px;" />
+</g>
+
 <g inkscape:groupmode="layer" inkscape:label="ShapesRect">
 <rect id="rect-2" x="300" y="160" width="40" height="40" style="stroke-width: 1px; stroke: black; fill: grey; stroke-opacity: 0.5; fill-opacity: 0.4;" />
 <rect id="rect-1" x="150" y="100" width="100" height="100" style="stroke-width: 1px; stroke: black; fill: grey; stroke-opacity: 0.5; fill-opacity: 0.4;" />
@@ -8,5 +22,28 @@
 <path id="disp-5" d="M 600 0 L 650 200 L 700 0 " style="fill: none; stroke: black; stroke-width: 1px;" />
 <path id="disp-4" d="M 0 150 L 0 100 L 500 100 L 500 150 " style="fill: none; stroke: black; stroke-width: 1px;" />
 <path id="disp-3" d="M 320 200 L 500 200 L 500 50 " style="fill: none; stroke: black; stroke-width: 1px;" />
+</g>
+<g id="notes" inkscape:groupmode="layer" inkscape:label="TestNotes">
+<circle id="note-checkpoint-5-0" cx="650" cy="200" r="7.95556" style="fill: none; stroke: red; stroke-width: 1px;" />
+<text id="ruler-x-0" x="0" y="-27.0933" text-anchor="middle" dominant-baseline="central" style="font-family: monospace; font-size: 12.7289px; fill: #707070;">0</text>
+<text id="ruler-x-1" x="100" y="-27.0933" text-anchor="middle" dominant-baseline="central" style="font-family: monospace; font-size: 12.7289px; fill: #707070;">100</text>
+<text id="ruler-x-2" x="200" y="-27.0933" text-anchor="middle" dominant-baseline="central" style="font-family: monospace; font-size: 12.7289px; fill: #707070;">200</text>
+<text id="ruler-x-3" x="300" y="-27.0933" text-anchor="middle" dominant-baseline="central" style="font-family: monospace; font-size: 12.7289px; fill: #707070;">300</text>
+<text id="ruler-x-4" x="400" y="-27.0933" text-anchor="middle" dominant-baseline="central" style="font-family: monospace; font-size: 12.7289px; fill: #707070;">400</text>
+<text id="ruler-x-5" x="500" y="-27.0933" text-anchor="middle" dominant-baseline="central" style="font-family: monospace; font-size: 12.7289px; fill: #707070;">500</text>
+<text id="ruler-x-6" x="600" y="-27.0933" text-anchor="middle" dominant-baseline="central" style="font-family: monospace; font-size: 12.7289px; fill: #707070;">600</text>
+<text id="ruler-x-7" x="700" y="-27.0933" text-anchor="middle" dominant-baseline="central" style="font-family: monospace; font-size: 12.7289px; fill: #707070;">700</text>
+<text id="ruler-y-0" x="-32.6178" y="0" text-anchor="end" dominant-baseline="central" style="font-family: monospace; font-size: 12.7289px; fill: #707070;">0</text>
+<text id="ruler-y-1" x="-32.6178" y="100" text-anchor="end" dominant-baseline="central" style="font-family: monospace; font-size: 12.7289px; fill: #707070;">100</text>
+<text id="ruler-y-2" x="-32.6178" y="200" text-anchor="end" dominant-baseline="central" style="font-family: monospace; font-size: 12.7289px; fill: #707070;">200</text>
+<path id="axes" d="M -63.6444 -39.8222 L -44.5511 -39.8222 M -49.3244 -44.5956 L -44.5511 -39.8222 L -49.3244 -35.0489 M -63.6444 -39.8222 L -63.6444 -20.7289 M -68.4178 -25.5022 L -63.6444 -20.7289 L -58.8711 -25.5022" style="fill: none; stroke: #707070; stroke-width: 1.59111px;" />
+<text id="axes-x" x="-40.5733" y="-39.8222" dominant-baseline="central" style="font-family: monospace; font-size: 12.7289px; fill: #707070;">x</text>
+<text id="axes-y" x="-55.6889" y="-20.7289" dominant-baseline="central" style="font-family: monospace; font-size: 12.7289px; fill: #707070;">y</text>
+<text id="note-label-0" x="500" y="50" text-anchor="middle" dominant-baseline="central" style="font-family: monospace; font-size: 15.9111px; fill: #1f5fbf; paint-order: stroke; stroke: white; stroke-width: 3.97778px;">fromPin</text>
+<text id="note-label-1" x="0" y="150" text-anchor="middle" dominant-baseline="central" style="font-family: monospace; font-size: 15.9111px; fill: #1f5fbf; paint-order: stroke; stroke: white; stroke-width: 3.97778px;">around</text>
+<text id="note-label-2" x="600" y="0" text-anchor="middle" dominant-baseline="central" style="font-family: monospace; font-size: 15.9111px; fill: #1f5fbf; paint-order: stroke; stroke: white; stroke-width: 3.97778px;">withCheckpoint</text>
+<text id="note-text-0" x="-12.7289" y="231.822" dominant-baseline="hanging" style="font-family: monospace; font-size: 15.9111px; fill: black; white-space: pre;">withCheckpoint may leave its checkpoint (red circle) in any direction.</text>
+<text id="note-text-1" x="-12.7289" y="252.507" dominant-baseline="hanging" style="font-family: monospace; font-size: 15.9111px; fill: black; white-space: pre;">Expected: the routes of fromPin and around are the same as in -2, where</text>
+<text id="note-text-2" x="-12.7289" y="273.191" dominant-baseline="hanging" style="font-family: monospace; font-size: 15.9111px; fill: black; white-space: pre;">it must leave downwards.</text>
 </g>
 </svg>
