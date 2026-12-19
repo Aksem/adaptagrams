@@ -1227,6 +1227,12 @@ void AStarPathPrivate::search(ConnRef *lineRef, VertInf *src, VertInf *tar, Vert
     // Continue until the queue is empty.
     while (!PENDING.empty())
     {
+        // A single dense-graph search can outlast the interval between
+        // connectors. Let the host process progress events during it too.
+        if ((exploredCount % 256) == 0)
+            router->performContinuationCheck(TransactionPhaseRouteSearch, 0, 1);
+        if (router->transactionAborted())
+            break; // Fall through to the normal A* state cleanup.
         TIMER_VAR_ADD(router, 0, 1);
         // Set the Node with lowest f value to BESTNODE.
         // Since the ANode operator< is reversed, the head of the
