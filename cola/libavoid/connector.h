@@ -95,16 +95,19 @@ class AVOID_EXPORT Checkpoint
         //! with smaller / larger y, and Avoid::ConnDirLeft /
         //! Avoid::ConnDirRight the sides with smaller / larger x.
         //!
-        //! In orthogonal routing, when the route must leave towards or come
-        //! in from a side beyond which nothing lies (no shape, junction,
-        //! connector end or other checkpoint), it turns beyond the scene on
-        //! that side, at the routing parameter Avoid::idealNudgingDistance
-        //! from the scene's outermost point (1 when that parameter is 0).
-        //! Nudging can move that segment, as any other. Every orthogonal
-        //! connector is routed on the same visibility graph, so the other
-        //! connectors in the scene can use that room too, for example to go
-        //! around a cluster they would otherwise cross, or, with
-        //! Avoid::crossingPenalty set, to avoid crossing this connector
+        //! In orthogonal routing, when the route may leave towards or come in
+        //! from a side beyond which nothing lies (no shape, junction,
+        //! connector end or other checkpoint), the router adds room beyond the
+        //! scene on that side, and the route turns there when that side is its
+        //! cheapest way: at the routing parameter Avoid::idealNudgingDistance
+        //! from the scene's outermost point, or 1 from it when that parameter
+        //! is 0 or too small to tell the two apart (at coordinates near 2^53
+        //! there may be no room). Nudging can move that segment, as any other.
+        //! A connector with a fixed route adds no room: it isn't routed.
+        //! Every orthogonal connector is routed on the same visibility graph,
+        //! so the other connectors in the scene can use that room too, for
+        //! example to go around a cluster they would otherwise cross, or,
+        //! with Avoid::crossingPenalty set, to avoid crossing this connector
         //! where it leaves the scene.
         //!
         //! @param[in] p  The Point that must be visited.
