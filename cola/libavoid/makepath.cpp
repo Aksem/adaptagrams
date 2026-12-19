@@ -1117,6 +1117,7 @@ void AStarPathPrivate::search(ConnRef *lineRef, VertInf *src, VertInf *tar, Vert
     int timestamp = 1;
 
     Router *router = lineRef->router();
+    const double heuristicWeight = router->routingOption(useWeightedAStar) ? 1.25 : 1.0;
     if (router->RubberBandRouting && (start != src))
     {
         COLA_ASSERT(router->IgnoreRegions == true);
@@ -1143,7 +1144,7 @@ void AStarPathPrivate::search(ConnRef *lineRef, VertInf *src, VertInf *tar, Vert
                 node.g = 0;
                 node.h = estimatedCost(lineRef, nullptr, node.inf->point);
 
-                node.f = node.g + node.h;
+                node.f = node.g + heuristicWeight * node.h;
             }
             else
             {
@@ -1157,7 +1158,7 @@ void AStarPathPrivate::search(ConnRef *lineRef, VertInf *src, VertInf *tar, Vert
                         node.inf->point);
 
                 // The A* formula
-                node.f = node.g + node.h;
+                node.f = node.g + heuristicWeight * node.h;
                 
                 // Point parent to last bestNode
                 node.prevNode = bestNode;
@@ -1209,7 +1210,7 @@ void AStarPathPrivate::search(ConnRef *lineRef, VertInf *src, VertInf *tar, Vert
         node = ANode(src, timestamp++);
         node.g = 0;
         node.h = estimatedCost(lineRef, nullptr, node.inf->point);
-        node.f = node.g + node.h;
+        node.f = node.g + heuristicWeight * node.h;
         // Set a nullptr parent, so cost function knows this is the first segment.
         node.prevNode = bestNode;
 
@@ -1499,7 +1500,7 @@ void AStarPathPrivate::search(ConnRef *lineRef, VertInf *src, VertInf *tar, Vert
             }
 
             // The A* formula
-            node.f = node.g + node.h;
+            node.f = node.g + heuristicWeight * node.h;
 
 #ifdef ASTAR_DEBUG
             db_printf("-- Adding: %g %g  ", node.inf->point.x, 
