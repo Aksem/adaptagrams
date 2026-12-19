@@ -102,8 +102,6 @@ Point unitTowards(ConnDirFlags dir)
 // route has to go: for arrival, from that side into `cp`; for departure, from
 // `cp` out towards that side. With several sides in `dirs`, the route has to
 // use only one of them, so the other arrows can lie off the route.
-// outputDiagramSVG() doesn't draw checkpoints, so without the arrows the SVG
-// shows neither where the checkpoint is nor which sides were requested.
 void addDirectionMarkers(LineReps& markers, const Point& cp, DirKind kind,
         ConnDirFlags dirs)
 {
@@ -130,21 +128,34 @@ void addDirectionMarkers(LineReps& markers, const Point& cp, DirKind kind,
     }
 }
 
-// Writes the diagram of `router`, with `markers`, to an SVG file named after
-// the running test: its full gtest name with each '/' replaced by '_', e.g.
+// What to check in the SVG of a connector from `src` to `dst` whose
+// checkpoint has the `kind` direction restricted, drawn by
+// addDirectionMarkers().
+std::string checkpointNote(DirKind kind, const Point& src, const Point& dst)
+{
+    return std::string("Expected: the route ") +
+            (kind == DirKind::Arrival ? "enters" : "leaves") +
+            " the checkpoint (red circle) along one of the red arrows.\n"
+            "The route runs from " + pointToString(src) + " to " +
+            pointToString(dst) + ".";
+}
+
+// Writes the diagram of `router`, with `note` and `markers`, to an SVG file
+// named after the running test: its full gtest name with each '/' replaced by '_', e.g.
 // CheckpointDirectionsTests_CheckpointDirections_RouteUsesRequestedSideOfCheckpoint_ArrivalUp_src0x0_dst400x400.
 // The full name keeps the instantiation prefix and the parameter name, so
 // every case gets its own file and the file name is what --gtest_filter
 // matches. A '/' left in it would put the file in a directory that doesn't
-// exist, and outputDiagramSVG() skips a file it can't open without an error.
-// The rest of the test names in this file are letters, digits and '_'.
-void writeSvg(Router *router, LineReps *markers = nullptr)
+// exist. The rest of the test names in this file are letters, digits and '_'.
+void writeSvg(Router *router, const std::string& note,
+        LineReps *markers = nullptr)
 {
     const ::testing::TestInfo *info =
             ::testing::UnitTest::GetInstance()->current_test_info();
     std::string name = std::string(info->test_suite_name()) + "_" + info->name();
     std::replace(name.begin(), name.end(), '/', '_');
-    router->outputDiagramSVG(IMAGE_OUTPUT_PATH "output/" + name, markers);
+    writeDiagramSvg(router, IMAGE_OUTPUT_PATH "output/" + name, note, {},
+            markers);
 }
 
 // One checkpoint with either the arrival or the departure direction
@@ -203,7 +214,7 @@ TEST_P(CheckpointDirections, RouteUsesRequestedSideOfCheckpoint) {
     router->processTransaction();
     LineReps markers;
     addDirectionMarkers(markers, kCheckpoint, p.kind, p.dir);
-    writeSvg(router.get(), &markers);
+    writeSvg(router.get(), checkpointNote(p.kind, p.src, p.dst), &markers);
 
     expectValidRoute(conn);
     expectNeighbourOnSide(conn->displayRoute(), kCheckpoint, p.kind, p.dir);
@@ -282,7 +293,11 @@ TEST_P(CheckpointBothDirections, RouteUsesRequestedSidesOfCheckpoint) {
     LineReps markers;
     addDirectionMarkers(markers, kCheckpoint, DirKind::Arrival, p.arrival);
     addDirectionMarkers(markers, kCheckpoint, DirKind::Departure, p.departure);
-    writeSvg(router.get(), &markers);
+    writeSvg(router.get(), "Expected: the route enters the checkpoint (red "
+            "circle) along the red arrow that points into it, and leaves "
+            "along the one that points out.\nThe route runs from " +
+            pointToString(p.src) + " to " + pointToString(p.dst) + ".",
+            &markers);
 
     expectValidRoute(conn);
     Polygon route = conn->displayRoute();
@@ -358,7 +373,7 @@ TEST_P(CheckpointDirectionsPolyLine, RouteUsesRequestedSideOfCheckpoint) {
     router->processTransaction();
     LineReps markers;
     addDirectionMarkers(markers, kCheckpoint, p.kind, p.dir);
-    writeSvg(router.get(), &markers);
+    writeSvg(router.get(), checkpointNote(p.kind, p.src, p.dst), &markers);
 
     expectValidRoute(conn);
     expectNeighbourOnSide(conn->displayRoute(), kCheckpoint, p.kind, p.dir);
@@ -396,7 +411,8 @@ TEST(CheckpointDirectionsControl, PinConnDirUpLeavesTowardsSmallerY) {
     addCentrePin(shape, 1, ConnDirUp);
     ConnRef *conn = new ConnRef(router.get(), ConnEnd(shape, 1), ConnEnd(Point(400, 400)));
     router->processTransaction();
-    writeSvg(router.get());
+    writeSvg(router.get(), "Expected: the route leaves the shape's centre "
+            "pin, which is visible only Up, upwards (towards smaller y).");
 
     Polygon route = conn->displayRoute();
     ASSERT_GE(route.size(), 2u);
@@ -479,7 +495,7 @@ TEST_P(CheckpointDirectionBeyondOutermostPoint, RouteUsesRequestedSideOfCheckpoi
     router->processTransaction();
     LineReps markers;
     addDirectionMarkers(markers, kCheckpoint, p.kind, p.dir);
-    writeSvg(router.get(), &markers);
+    writeSvg(router.get(), checkpointNote(p.kind, src, dst), &markers);
 
     expectValidRoute(conn);
     expectNeighbourOnSide(conn->displayRoute(), kCheckpoint, p.kind, p.dir);
