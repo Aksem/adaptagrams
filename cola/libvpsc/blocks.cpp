@@ -41,7 +41,6 @@ using std::ofstream;
 using std::endl;
 #endif
 using std::vector;
-using std::iterator;
 using std::list;
 using std::copy;
 #define __NOTNAN(p) (p)==(p)
