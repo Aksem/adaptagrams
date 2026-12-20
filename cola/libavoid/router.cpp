@@ -908,7 +908,7 @@ void Router::addCluster(ClusterRef *cluster)
     cluster->makeActive();
     
     unsigned int pid = cluster->id();
-    ReferencingPolygon& poly = cluster->polygon();
+    const ReferencingPolygon& poly = cluster->polygon();
 
     adjustClustersWithAdd(poly, pid);
 }

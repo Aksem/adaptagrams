@@ -93,21 +93,11 @@ unsigned int ClusterRef::id(void) const
 }
 
 
-ReferencingPolygon& ClusterRef::polygon(void)
-{
-    return m_polygon;
-}
-
 const ReferencingPolygon& ClusterRef::polygon(void) const
 {
     return m_polygon;
 }
 
-
-Polygon& ClusterRef::rectangularPolygon(void)
-{
-    return m_rectangular_polygon;
-}
 
 const Polygon& ClusterRef::rectangularPolygon(void) const
 {

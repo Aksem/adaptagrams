@@ -116,7 +116,8 @@ class AVOID_EXPORT ClusterRef
         //! @brief   Update the polygon boundary for this cluster.
         //!
         //! You should specify a polygon boundary.  The rectangular one will
-        //! be generated automatically from this.
+        //! be generated automatically from this.  The cluster takes its
+        //! points from poly as the constructor does.
         //!
         //! @param[in]  poly    A Polygon representing the boundary of the 
         //!                     cluster.
@@ -127,12 +128,10 @@ class AVOID_EXPORT ClusterRef
         //! @brief   Returns a reference to the polygon boundary of this 
         //!          cluster.
         //! @returns A reference to the polygon boundary of the cluster.
-        ReferencingPolygon& polygon(void);
         const ReferencingPolygon& polygon(void) const;
         //! @brief   Returns a reference to the rectangular boundary of this 
         //!          cluster.
         //! @returns A reference to the rectangular boundary of the cluster.
-        Polygon& rectangularPolygon(void);
         const Polygon& rectangularPolygon(void) const;
         //! @brief   Returns a pointer to the router scene this cluster is in.
         //! @returns A pointer to the router scene for this cluster.
