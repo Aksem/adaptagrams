@@ -22,11 +22,14 @@
  * Author(s):  Michael Wybrow
 */
 
+// Modified by Giulio Cocconi, for use in the SILICON Project, 2026
 
 #include <algorithm>
-#include <cmath>
 #include <cfloat>
 #include <clocale>
+#include <cmath>
+#include <cstdlib>
+#include <map>
 
 #include "libavoid/shape.h"
 #include "libavoid/router.h"
@@ -1085,6 +1088,8 @@ void Router::rerouteAndCallbackConnectors(void)
                 numOfReroutedConns, totalConns);
         ++numOfReroutedConns;
 
+        if (m_abort_transaction)
+            break;
         ConnRef *connector = *i;
         if (hyperedgeConns.find(connector) != hyperedgeConns.end())
         {
@@ -1109,11 +1114,37 @@ void Router::rerouteAndCallbackConnectors(void)
     }
 
 
+    auto abandonCancelledTransaction = [&](bool reportCompletion) {
+        // No callbacks may publish a transaction containing unfinished routes.
+        for (ConnRef *connector : connRefs)
+        {
+            if (connector->hasFixedRoute())
+                continue;
+            connector->freeRoutes();
+            connector->m_has_valid_route = false;
+            connector->m_needs_reroute_flag = true;
+        }
+        // Allow processTransaction() to retry even without new scene edits.
+        m_settings_changes = true;
+        if (reportCompletion)
+            performContinuationCheck(TransactionPhaseCompleted, 1, 1);
+    };
+    if (m_abort_transaction)
+    {
+        abandonCancelledTransaction(true);
+        return;
+    }
+
     // Perform any complete hyperedge rerouting that has been requested.
     m_hyperedge_rerouter.performRerouting();
 
     // Find and reroute crossing connectors if crossing penalties are set.
     improveCrossings();
+    if (m_abort_transaction)
+    {
+        abandonCancelledTransaction(true);
+        return;
+    }
 
     bool withMinorImprovements = routingOption(
             improveHyperedgeRoutesMovingJunctions);
@@ -1127,6 +1158,12 @@ void Router::rerouteAndCallbackConnectors(void)
     // Perform centring and nudging for orthogonal routes.
     improveOrthogonalRoutes(this);
 
+    if (m_abort_transaction)
+    {
+        abandonCancelledTransaction(true);
+        return;
+    }
+
     // Find a list of all the deleted connectors in hyperedges.
     HyperedgeNewAndDeletedObjectLists changedHyperedgeObjs = 
             m_hyperedge_improver.newAndDeletedObjectLists();
@@ -1136,6 +1173,14 @@ void Router::rerouteAndCallbackConnectors(void)
         changedHyperedgeObjs = 
                 m_hyperedge_rerouter.newAndDeletedObjectLists(index);
         deletedConns.merge(changedHyperedgeObjs.deletedConnectorList);
+    }
+
+    // Completion can still be declined. Check it before callbacks publish routes.
+    performContinuationCheck(TransactionPhaseCompleted, 1, 1);
+    if (m_abort_transaction)
+    {
+        abandonCancelledTransaction(false);
+        return;
     }
 
     // Alert connectors that they need redrawing.
@@ -1157,8 +1202,6 @@ void Router::rerouteAndCallbackConnectors(void)
         conn->performCallback();
     }
 
-    // Progress reporting.
-    performContinuationCheck(TransactionPhaseCompleted, 1, 1);
 }
 
 // Type holding a cost estimate and ConnRef.
@@ -1502,8 +1545,8 @@ void Router::performContinuationCheck(unsigned int phaseNumber,
              (CLOCKS_PER_SEC / (double) 1000));
 
     bool shouldContinue = shouldContinueTransactionWithProgress(elapsedMsec, 
-            phaseNumber, TransactionPhaseCompleted, 
-            stepNumber / (double)totalSteps);
+            phaseNumber, TransactionPhaseCompleted,
+            totalSteps ? stepNumber / (double)totalSteps : 0.0);
     if (shouldContinue == false)
     {
         // Host program has asked us not to continue the transaction.
