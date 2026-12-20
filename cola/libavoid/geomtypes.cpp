@@ -170,6 +170,19 @@ void ReferencingPolygon::clear(void)
 }
 
 
+bool ReferencingPolygon::refersTo(const Polygon *poly) const
+{
+    for (size_t i = 0; i < psRef.size(); ++i)
+    {
+        if (psRef[i].first == poly)
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
+
 bool ReferencingPolygon::empty(void) const
 {
     return psRef.empty();

@@ -334,6 +334,25 @@ void Router::deleteShape(ShapeRef *shape)
     // hyperedge rerouting would read it.
     m_hyperedge_rerouter.objectDeleted(shape);
 
+    // A cluster whose points refer to this shape's polygon can't outlive
+    // the shape: its boundary would read the freed shape, and its points
+    // would no longer be vertices of the router.  Such clusters are removed
+    // with the shape (issue #134).  Collect them first, as deleting a
+    // cluster changes clusterRefs.
+    ClusterRefList doomed;
+    for (ClusterRefList::iterator i = clusterRefs.begin();
+            i != clusterRefs.end(); ++i)
+    {
+        if ((*i)->polygon().refersTo(&shape->polygon()))
+        {
+            doomed.push_back(*i);
+        }
+    }
+    for (ClusterRefList::iterator i = doomed.begin(); i != doomed.end(); ++i)
+    {
+        deleteCluster(*i);
+    }
+
     // There shouldn't be add events events for the same shape already 
     // in the action list.
     // XXX: Possibly we could handle this by ordering them intelligently.

@@ -343,6 +343,8 @@ class AVOID_EXPORT ReferencingPolygon : public PolygonInterface
         size_t size(void) const;
         int id(void) const;
         const Point& at(size_t index) const;
+        //! @brief  Returns true if any point of this polygon is read from poly.
+        bool refersTo(const Polygon *poly) const;
 
         int _id;
         std::vector<std::pair<const Polygon *, unsigned short> > psRef;

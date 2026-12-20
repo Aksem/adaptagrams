@@ -82,8 +82,9 @@ class AVOID_EXPORT ClusterRef
         //! transactions, a new shape enters it at the next
         //! Router::processTransaction().  The rectangular boundary is
         //! computed here and in setNewPoly(), and doesn't follow the shape
-        //! when it moves.  Deleting the shape while the cluster is in the
-        //! router makes routing read freed memory
+        //! when it moves.  Deleting such a shape with Router::deleteShape()
+        //! also deletes the cluster, so the pointer to the cluster must not
+        //! be used afterwards
         //! (https://github.com/Aksem/adaptagrams/issues/134).
         //!
         //! @note Regarding IDs:
