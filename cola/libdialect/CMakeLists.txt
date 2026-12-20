@@ -29,7 +29,9 @@ add_library(${PROJECT_NAME}
     trees.cpp
 )
 
-target_include_directories(${PROJECT_NAME} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/../)
+# Not CMAKE_CURRENT_SOURCE_DIR itself: libdialect has its own io.h, which would
+# shadow the system <io.h> (included by MinGW's sys/stat.h) as <io.h>.
+target_include_directories(${PROJECT_NAME} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../)
 
 if (ENABLE_TESTS)
     # TODO: other test cases
@@ -39,7 +41,7 @@ if (ENABLE_TESTS)
         # currently tests are just simple apps/executables, no test executor is used
         add_executable(test_${PROJECT_NAME}_${TEST_CASE} tests/${TEST_CASE}.cpp)
         target_link_libraries(test_${PROJECT_NAME}_${TEST_CASE} ${PROJECT_NAME} avoid cola vpsc)
-        target_include_directories(test_${PROJECT_NAME}_${TEST_CASE} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/../)
+        target_include_directories(test_${PROJECT_NAME}_${TEST_CASE} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/..)
         # 'output' is added to IMAGE_OUTPUT_PATH inside of tests to keep compatibility with Makefile build
         target_compile_definitions(test_${PROJECT_NAME}_${TEST_CASE} PRIVATE -DIMAGE_OUTPUT_PATH=\"${CMAKE_CURRENT_SOURCE_DIR}/tests/\" -DTEST_DATA_PATH=\"${CMAKE_CURRENT_SOURCE_DIR}/tests/\")
 
