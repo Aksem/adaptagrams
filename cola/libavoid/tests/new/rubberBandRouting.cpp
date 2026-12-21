@@ -108,14 +108,13 @@ TEST(RubberBandRouting, RouteFollowsDraggedDestination) {
 // dragged.
 //
 // Reproduces https://github.com/Aksem/adaptagrams/issues/68, with and without
-// the drag: rubber-band routing restarts from the vertex of a corner of the
-// deleted shape. Debug builds fail `m_start_vert` in
-// ConnRef::generateStandardPath(), and Release builds crash. Disabled until it
-// is fixed.
+// the drag: rubber-band routing restarted from the vertex of a corner of the
+// deleted shape. Debug builds failed `m_start_vert` in
+// ConnRef::generateStandardPath(), and Release builds crashed.
 class RubberBandRoutingShapeDeleted : public ::testing::TestWithParam<bool> {
 };
 
-TEST_P(RubberBandRoutingShapeDeleted, DISABLED_RouteRunsBetweenTheEnds) {
+TEST_P(RubberBandRoutingShapeDeleted, RouteRunsBetweenTheEnds) {
     const bool dragged = GetParam();
     Router router(PolyLineRouting);
     router.RubberBandRouting = true;

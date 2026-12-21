@@ -1268,7 +1268,15 @@ void ConnRef::generateStandardPath(std::vector<Point>& path,
                 VertID vID(pnt.id, pnt.vn);
 
                 m_start_vert = m_router->vertices.getVertexByID(vID);
-                COLA_ASSERT(m_start_vert);
+                if (m_start_vert == nullptr)
+                {
+                    // The route point was a shape vertex whose shape has been
+                    // deleted (for example a corner the route bent around).
+                    // Restart the search from the connector's source rather
+                    // than following a vertex that no longer exists (#68).
+                    m_start_vert = m_src_vert;
+                    existingPathStart = 0;
+                }
             }
         }
     }
@@ -1296,7 +1304,11 @@ void ConnRef::generateStandardPath(std::vector<Point>& path,
             VertID vID(pnt.id, pnt.vn, props);
 
             m_start_vert = m_router->vertices.getVertexByID(vID);
-            COLA_ASSERT(m_start_vert);
+            if (m_start_vert == nullptr)
+            {
+                m_start_vert = m_src_vert;
+                existingPathStart = 0;
+            }
         }
         else if (m_router->RubberBandRouting)
         {
@@ -1333,7 +1345,11 @@ void ConnRef::generateStandardPath(std::vector<Point>& path,
                 VertID vID(pnt.id, pnt.vn, props);
 
                 m_start_vert = m_router->vertices.getVertexByID(vID);
-                COLA_ASSERT(m_start_vert);
+                if (m_start_vert == nullptr)
+                {
+                    m_start_vert = m_src_vert;
+                    existingPathStart = 0;
+                }
 
                 pathlen = 0;
             }
