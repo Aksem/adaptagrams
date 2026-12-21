@@ -138,7 +138,8 @@ INSTANTIATE_TEST_SUITE_P(AttachedDestination, SplitAtSegmentEnds,
         splitEndsCaseName);
 
 // The destination is a free point. splitAtSegment() crashes today, in Debug
-// and Release builds, whatever the source. Disabled until it is fixed.
+// and Release builds, whatever the source. Disabled until
+// https://github.com/Aksem/adaptagrams/issues/142 is fixed.
 INSTANTIATE_TEST_SUITE_P(DISABLED_PointDestination, SplitAtSegmentEnds,
         ::testing::Values(
             SplitEndsCase{ "PointToPoint", EndKind::Point, EndKind::Point },
@@ -210,7 +211,8 @@ INSTANTIATE_TEST_SUITE_P(PolyLine, SplitAtSegmentRoutingType,
         });
 
 // An orthogonal connector: the new connector is a polyline one, and its
-// route is a diagonal line. Disabled until it is fixed.
+// route is a diagonal line. Disabled until
+// https://github.com/Aksem/adaptagrams/issues/143 is fixed.
 INSTANTIATE_TEST_SUITE_P(DISABLED_Orthogonal, SplitAtSegmentRoutingType,
         ::testing::Values(ConnType_Orthogonal),
         [](const ::testing::TestParamInfo<ConnType>&) {
@@ -346,7 +348,7 @@ INSTANTIATE_TEST_SUITE_P(Kept, SplitAtSegmentOrientation,
 
 // Split on the first segment with the shape at (200, ±200), where that
 // segment is horizontal: the new connector leaves the junction vertically.
-// Disabled until it is fixed.
+// Disabled until https://github.com/Aksem/adaptagrams/issues/144 is fixed.
 INSTANTIATE_TEST_SUITE_P(DISABLED_Lost, SplitAtSegmentOrientation,
         ::testing::Values(
             orientationCase("RightBelow", Point(200, 200), 1, true, false),
