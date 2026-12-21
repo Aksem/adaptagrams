@@ -229,6 +229,7 @@ if (BUILD_TESTING)
         fixedRoute
         transformConnectionPins
         moveShapeOntoItself
+        splitAtSegment
         nudgeSharedPaths
         polygonConstAccess
     )
