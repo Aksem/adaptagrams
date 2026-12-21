@@ -26,6 +26,7 @@
 - libavoid: every `ActionInfo` constructor initialises `firstMove`. All but the shape-move constructor left it uninitialised (undefined behaviour), and a junction move read it to decide whether to reroute connectors when `PartialFeedback` and `PartialTime` are set.
 - libavoid: the router frees its clusters: those still in it when it is destroyed, and those removed with `Router::deleteCluster()`. Every `ClusterRef` leaked, and callers couldn't free one themselves: its destructor aborts unless the router calls it. ([#111](https://github.com/Aksem/adaptagrams/issues/111))
 - CMake: libdialect builds with MinGW GCC. Its own directory was on its include path, so the `<io.h>` that MinGW's `sys/stat.h` includes resolved to libdialect's `io.h`, and `io.cpp` didn't compile.
+- libavoid: with rubber-band routing, deleting a shape that an existing route bends around no longer fails an assertion in debug builds or crashes release builds. When the route's previous vertex belonged to the deleted shape, the search restarts from the connector's source instead. ([#68](https://github.com/Aksem/adaptagrams/issues/68))
 
 ### Added
 - CMake: option `ADAPTAGRAMS_SANITIZE` builds everything with AddressSanitizer (LeakSanitizer included) and UndefinedBehaviorSanitizer, for GCC and Clang. CI runs the unit tests with it on Linux.
