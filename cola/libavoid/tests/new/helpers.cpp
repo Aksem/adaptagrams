@@ -186,6 +186,12 @@ bool onSegment(const Point& a, const Point& b, const Point& p)
 
 }  // namespace
 
+std::string connTypeName(ConnType type)
+{
+    return (type == ConnType_Orthogonal) ? "Orthogonal" : "PolyLine";
+}
+
+
 bool isOrthogonalRoute(const Polygon& route)
 {
     for (size_t i = 0; i + 1 < route.size(); ++i)
@@ -686,6 +692,12 @@ void writeDiagramSvg(Router *router, const std::string& path,
     for (ClusterRef *cluster : router->clusterRefs)
     {
         const PolygonInterface& poly = cluster->polygon();
+        if (poly.empty())
+        {
+            // An empty polygon has nothing to draw, and a path without
+            // points isn't valid SVG.
+            continue;
+        }
         layer << "<path id=\"note-cluster-" << cluster->id() << "\" d=\"";
         for (size_t i = 0; i < poly.size(); ++i)
         {

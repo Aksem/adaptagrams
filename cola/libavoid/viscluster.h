@@ -36,6 +36,7 @@
 namespace Avoid {
 
 class Router;
+class Obstacle;
 class ClusterRef;
 typedef std::list<ClusterRef *> ClusterRefList;
 
@@ -76,15 +77,24 @@ class AVOID_EXPORT ClusterRef
         //!
         //! The cluster doesn't keep poly.  It copies each point whose id is
         //! 0.  A point with any other id stands for point vn of the shape
-        //! with that id (the bend points of a polyline connector's route
-        //! carry these), and polygon() reads that point from the shape each
-        //! time.  The shape must already be in the router: with
-        //! transactions, a new shape enters it at the next
-        //! Router::processTransaction().  The rectangular boundary is
-        //! computed here and in setNewPoly(), and doesn't follow the shape
-        //! when it moves.  Deleting the shape while the cluster is in the
-        //! router makes routing read freed memory
-        //! (https://github.com/Aksem/adaptagrams/issues/134).
+        //! or junction with that id (both are called shapes here), and
+        //! polygon() reads that point from the shape each time.  The bend
+        //! points of a polyline connector's route carry such ids.  The
+        //! shape must already be in the router: with transactions, a new
+        //! shape enters it at the next Router::processTransaction().  The
+        //! rectangular boundary is computed here and in setNewPoly(), and
+        //! doesn't follow the shape when it moves.
+        //!
+        //! The cluster may outlive the shapes its points refer to.  When
+        //! the router frees a deleted shape (see Router::deleteShape() and
+        //! Router::deleteJunction()), the cluster drops the points that
+        //! refer to it and keeps its other points in their order.  If it
+        //! dropped any, and 3 or more points are left, the rectangular
+        //! boundary is computed again from their positions at that moment.
+        //! If fewer are left, the polygon and the rectangular boundary are
+        //! both emptied, and routing ignores the cluster until setNewPoly()
+        //! gives it a new boundary.  As for a new cluster (see above), the
+        //! router doesn't reroute connectors because the cluster changed.
         //!
         //! @note Regarding IDs:
         //!       You can let libavoid manually handle IDs by not specifying
@@ -127,10 +137,16 @@ class AVOID_EXPORT ClusterRef
         unsigned int id(void) const;
         //! @brief   Returns a reference to the polygon boundary of this 
         //!          cluster.
+        //!
+        //! See the constructor for when its points change.
+        //!
         //! @returns A reference to the polygon boundary of the cluster.
         const ReferencingPolygon& polygon(void) const;
         //! @brief   Returns a reference to the rectangular boundary of this 
         //!          cluster.
+        //!
+        //! See the constructor for when it is computed.
+        //!
         //! @returns A reference to the rectangular boundary of the cluster.
         const Polygon& rectangularPolygon(void) const;
         //! @brief   Returns a pointer to the router scene this cluster is in.
@@ -141,6 +157,13 @@ class AVOID_EXPORT ClusterRef
         void makeInactive(void);
 
     private:
+        friend class Router;
+
+        // Drops the points that refer to obstacle, with the result the
+        // constructor's comment describes.  obstacle must not be freed
+        // yet.
+        void dropPointsOf(const Obstacle *obstacle);
+
         Router *m_router;
         unsigned int m_id;
         ReferencingPolygon m_polygon;
