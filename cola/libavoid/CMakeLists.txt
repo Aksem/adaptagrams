@@ -229,6 +229,7 @@ if (BUILD_TESTING)
         connectionPinCost
         fixedRoute
         transformConnectionPins
+        crossingPenalty
         moveShapeOntoItself
         splitAtSegment
         nudgeSharedPaths

@@ -483,6 +483,15 @@ static double cost(ConnRef *lineRef, const double dist, VertInf *inf2,
                 continue;
             }
             const Avoid::PolyLine& route2 = connRef->displayRoute();
+
+            // countForSegment() below only looks for crossings and shared
+            // paths at the new segment, so a route that doesn't meet it adds
+            // nothing.  Most routes don't, and without this check, copying
+            // and splitting them takes most of the time of rerouting.
+            if (!segmentMayMeetRoute(inf2->point, inf3->point, route2))
+            {
+                continue;
+            }
             
             bool isConn = true;
             Polygon dynamic_route2(route2);
