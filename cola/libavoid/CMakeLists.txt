@@ -221,6 +221,7 @@ if (BUILD_TESTING)
         orthogonal/shapesWithPins
         orthogonal/coincidentPins
         orthogonal/pinChoiceCrossings
+        orthogonal/lastStepPenalties
         shapePolygon
         clusterCrossing
         clusterLifetime

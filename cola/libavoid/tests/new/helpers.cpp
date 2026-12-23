@@ -94,6 +94,22 @@ double sharedLength(const Point& a, const Point& b, const Point& c,
     return -1;
 }
 
+double sharedLength(ConnRef *a, ConnRef *b, double eps)
+{
+    const std::vector<Point>& p = a->displayRoute().ps;
+    const std::vector<Point>& q = b->displayRoute().ps;
+    double length = 0;
+    for (size_t i = 1; i < p.size(); ++i)
+    {
+        for (size_t j = 1; j < q.size(); ++j)
+        {
+            length += std::max(0.0,
+                    sharedLength(p[i - 1], p[i], q[j - 1], q[j], eps));
+        }
+    }
+    return length;
+}
+
 std::string innerSegmentOverlaps(const std::vector<ConnRef *>& conns,
         double eps)
 {

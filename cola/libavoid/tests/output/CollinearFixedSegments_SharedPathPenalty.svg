@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" viewBox="-4.64889 69.0933 652.649 607.267">
+<svg xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" viewBox="-4.64889 69.0933 652.649 625.091">
 <g id="grid" inkscape:groupmode="layer" inkscape:label="TestGrid">
 <path id="grid-x-1" d="M 100 102 L 100 627" style="fill: none; stroke: #e0e0e0; stroke-width: 0.914074px;" />
 <path id="grid-x-2" d="M 200 102 L 200 627" style="fill: none; stroke: #e0e0e0; stroke-width: 0.914074px;" />
@@ -21,8 +21,8 @@
 <rect id="rect-1" x="39" y="110" width="207" height="115" style="stroke-width: 1px; stroke: black; fill: grey; stroke-opacity: 0.5; fill-opacity: 0.4;" />
 </g>
 <g inkscape:groupmode="layer" inkscape:label="DisplayConnectors">
-<path id="disp-6" d="M 316 515 L 380 515 L 380 538 L 479 538 " style="fill: none; stroke: black; stroke-width: 1px;" />
-<path id="disp-5" d="M 246 190 L 392 190 L 392 515 L 479 515 " style="fill: none; stroke: black; stroke-width: 1px;" />
+<path id="disp-6" d="M 316 515 L 397.5 515 L 397.5 538 L 479 538 " style="fill: none; stroke: black; stroke-width: 1px;" />
+<path id="disp-5" d="M 246 190 L 374.5 190 L 374.5 443 L 448 443 L 448 515 L 479 515 " style="fill: none; stroke: black; stroke-width: 1px;" />
 </g>
 <g id="notes" inkscape:groupmode="layer" inkscape:label="TestNotes">
 <text id="ruler-x-1" x="100" y="85.5467" text-anchor="middle" dominant-baseline="central" style="font-family: monospace; font-size: 10.9689px; fill: #707070;">100</text>
@@ -46,6 +46,7 @@
 <text id="note-label-4" x="246" y="190" text-anchor="middle" dominant-baseline="central" style="font-family: monospace; font-size: 13.7111px; fill: #1f5fbf; paint-order: stroke; stroke: white; stroke-width: 3.42778px;">c1</text>
 <text id="note-label-5" x="479" y="538" text-anchor="middle" dominant-baseline="central" style="font-family: monospace; font-size: 13.7111px; fill: #1f5fbf; paint-order: stroke; stroke: white; stroke-width: 3.42778px;">c2</text>
 <text id="note-text-0" x="44.7111" y="640.711" dominant-baseline="hanging" style="font-family: monospace; font-size: 13.7111px; fill: black; white-space: pre;">Expected: on the line of lower's output and target's first input, c2</text>
-<text id="note-text-1" x="44.7111" y="658.536" dominant-baseline="hanging" style="font-family: monospace; font-size: 13.7111px; fill: black; white-space: pre;">turns off 12 before c1 joins it; they share no segment.</text>
+<text id="note-text-1" x="44.7111" y="658.536" dominant-baseline="hanging" style="font-family: monospace; font-size: 13.7111px; fill: black; white-space: pre;">turns off before c1 joins it from a second vertical segment; they share</text>
+<text id="note-text-2" x="44.7111" y="676.36" dominant-baseline="hanging" style="font-family: monospace; font-size: 13.7111px; fill: black; white-space: pre;">no segment.</text>
 </g>
 </svg>

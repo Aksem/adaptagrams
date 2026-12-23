@@ -25,21 +25,6 @@
 
 namespace {
 
-// The length of the stretches that a segment of `a` and a segment of `b`
-// both cover.
-double sharedLength(ConnRef *a, ConnRef *b) {
-    const std::vector<Point>& p = a->displayRoute().ps;
-    const std::vector<Point>& q = b->displayRoute().ps;
-    double length = 0;
-    for (size_t i = 1; i < p.size(); ++i) {
-        for (size_t j = 1; j < q.size(); ++j) {
-            length += std::max(0.0,
-                    ::sharedLength(p[i - 1], p[i], q[j - 1], q[j]));
-        }
-    }
-    return length;
-}
-
 // The side on which `conn` leaves its source point.
 ConnDirFlags sourceSide(ConnRef *conn) {
     const std::vector<Point>& route = conn->displayRoute().ps;
@@ -59,9 +44,10 @@ ConnDirFlags targetSide(ConnRef *conn) {
 // Connector c1 runs from the upper shape to the first input of the right
 // shape, which is level with the output of the lower shape. Connector c2 runs
 // from that output to the second input of the right shape. The vertical
-// segments of c1 and c2 only touch at that height. The obstacle keeps c1's
-// vertical segment left of it: without it, a fixedSharedPathPenalty would
-// route c1 clear of c2 before nudging.
+// segments of c1 and c2 only touch at that height, unless c1 is routed clear
+// of c2's line before nudging. c2 then turns off right of the obstacle's left
+// side, and the obstacle keeps c1's vertical segment left of it, so that takes
+// two more bends, which cost 20: only a larger fixedSharedPathPenalty does it.
 
 struct CollinearFixedSegmentsCase {
     std::string name;
@@ -85,6 +71,7 @@ protected:
         router->setRoutingParameter(shapeBufferDistance, 8);
         router->setRoutingParameter(idealNudgingDistance, 12);
         router->setRoutingParameter(portDirectionPenalty, 300);
+        router->setRoutingParameter(segmentPenalty, 10);
         router->setRoutingParameter(fixedSharedPathPenalty, param.sharedPathPenalty);
         router->setRoutingOption(performUnifyingNudgingPreprocessingStep, param.unifying);
         router->setRoutingOption(nudgeOrthogonalSegmentsConnectedToShapes, false);
@@ -131,11 +118,29 @@ protected:
                 ->setExclusive(false);
     }
 
-    // Checks that c1 ends and c2 starts at y = 515, with their vertical
-    // segments 12 apart, and that they don't overlap there.
+    // Whether the penalty is worth the two bends that keep c1 clear of c2.
+    bool routedClear() const {
+        return GetParam().sharedPathPenalty > 20;
+    }
+
+    // Checks that c1 ends and c2 starts at y = 515, and that they don't
+    // overlap there. If c1 isn't routed clear of c2, their vertical segments
+    // are 12 apart.
     void expectSeparated() {
         const std::vector<Point>& r1 = c1->displayRoute().ps;
         const std::vector<Point>& r2 = c2->displayRoute().ps;
+        EXPECT_EQ(sharedLength(c1, c2), 0);
+        if (routedClear()) {
+            ASSERT_EQ(r1.size(), 6u) << routeToString(c1->displayRoute());
+            ASSERT_EQ(r2.size(), 4u) << routeToString(c2->displayRoute());
+            EXPECT_NEAR(r1[4].y, y(515), 0.001);
+            EXPECT_NEAR(r1[5].y, y(515), 0.001);
+            EXPECT_NEAR(r2[0].y, y(515), 0.001);
+            EXPECT_NEAR(r2[1].y, y(515), 0.001);
+            EXPECT_GT(r1[4].x, r2[1].x);
+            EXPECT_FALSE(router->existsOrthogonalFixedSegmentOverlap());
+            return;
+        }
         ASSERT_EQ(r1.size(), 4u) << routeToString(c1->displayRoute());
         ASSERT_EQ(r2.size(), 4u) << routeToString(c2->displayRoute());
         EXPECT_NEAR(r1[2].y, y(515), 0.001);
@@ -149,6 +154,10 @@ protected:
     void writeSvg(const std::string& suffix) {
         writeDiagramSvg(router,
                 IMAGE_OUTPUT_PATH "output/CollinearFixedSegments_" + GetParam().name + suffix,
+                routedClear() ?
+                "Expected: on the line of lower's output and target's first input, "
+                "c2 turns off before c1 joins it from a second vertical segment; "
+                "they share no segment." :
                 "Expected: on the line of lower's output and target's first input, "
                 "c2 turns off 12 before c1 joins it; they share no segment.",
                 labels());
@@ -166,9 +175,11 @@ protected:
 };
 
 // The fixed segments of c1 and c2 at y = 515 don't overlap: c2's vertical
-// segment is the idealNudgingDistance left of c1's. The cases vary the side
-// that c1 comes from, the order in which the connectors are created, and the
-// options that change which segments are nudged together.
+// segment is the idealNudgingDistance left of c1's, or, with a
+// fixedSharedPathPenalty that is worth it, c1 is routed clear of c2. The cases
+// vary the side that c1 comes from, the order in which the connectors are
+// created, the penalty, and the options that change which segments are nudged
+// together.
 TEST_P(CollinearFixedSegments, FixedEndSegmentsDoNotOverlap) {
     build();
     router->processTransaction();
@@ -211,6 +222,7 @@ INSTANTIATE_TEST_SUITE_P(
         CollinearFixedSegmentsCase{"ReversedOrder", false, true, 0, false},
         CollinearFixedSegmentsCase{"Mirrored", true, false, 0, false},
         CollinearFixedSegmentsCase{"MirroredReversedOrder", true, true, 0, false},
+        CollinearFixedSegmentsCase{"SmallSharedPathPenalty", false, false, 15, false},
         CollinearFixedSegmentsCase{"SharedPathPenalty", false, false, 1000, false}
     ),
     [](const ::testing::TestParamInfo<CollinearFixedSegmentsCase>& info) {
