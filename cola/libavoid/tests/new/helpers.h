@@ -106,6 +106,12 @@ int properCrossings(const std::vector<ConnRef *>& conns);
 bool routePointBefore(const Polygon& route, const Point& p, Point& before);
 bool routePointAfter(const Polygon& route, const Point& p, Point& after);
 
+// The length of the stretch that the segments a-b and c-d share, if they lie
+// within `eps` of one horizontal or vertical line. Zero if they only touch,
+// negative if they lie on no such common line or have a gap between them.
+double sharedLength(const Point& a, const Point& b, const Point& c,
+        const Point& d, double eps = 1e-6);
+
 // The overlaps between segments of different connectors in `conns` where at
 // least one of the two is an inner segment (neither the first nor the last of
 // its route), one per line, e.g.

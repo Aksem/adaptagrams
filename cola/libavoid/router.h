@@ -227,10 +227,17 @@ enum RoutingOption
     //!
     penaliseOrthogonalSharedPathsAtConnEnds,
     
-    //! This option can be used to control whether collinear line 
-    //! segments that touch just at their ends will be nudged apart.
-    //! The overlap will usually be resolved in the other dimension,
-    //! so this is not usually required.
+    //! This option can be used to control whether collinear line
+    //! segments that touch just at their ends will be nudged apart
+    //! in general.  The overlap will usually be resolved in the other
+    //! dimension, so this is not usually required.
+    //!
+    //! One case doesn't depend on this option: where the first or last
+    //! segments of two connectors would be drawn on top of each other,
+    //! the touching segments that lead to them are nudged apart, if there
+    //! is room for it without turning a connector round at its end point.
+    //! This isn't done if nudgeOrthogonalSegmentsConnectedToShapes is set
+    //! or idealNudgingDistance is 0.
     //!
     //! Defaults to false.
     //!

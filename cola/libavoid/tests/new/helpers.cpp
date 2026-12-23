@@ -72,11 +72,6 @@ bool routeEntersBox(const Polygon& route, const Box& box, double eps)
     return false;
 }
 
-namespace {
-
-// The length of the stretch that the segments a-b and c-d share, if they lie
-// on one horizontal or vertical line. Zero if they only touch, negative if
-// they lie on no such common line or have a gap between them.
 double sharedLength(const Point& a, const Point& b, const Point& c,
         const Point& d, double eps)
 {
@@ -98,8 +93,6 @@ double sharedLength(const Point& a, const Point& b, const Point& c,
     }
     return -1;
 }
-
-}  // namespace
 
 std::string innerSegmentOverlaps(const std::vector<ConnRef *>& conns,
         double eps)
