@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" viewBox="126.631 127.813 281.369 301.467">
+<g id="grid" inkscape:groupmode="layer" inkscape:label="TestGrid">
+<path id="grid-x-3" d="M 150 142 L 150 408" style="fill: none; stroke: #e0e0e0; stroke-width: 0.394074px;" />
+<path id="grid-x-4" d="M 200 142 L 200 408" style="fill: none; stroke: #e0e0e0; stroke-width: 0.394074px;" />
+<path id="grid-x-5" d="M 250 142 L 250 408" style="fill: none; stroke: #e0e0e0; stroke-width: 0.394074px;" />
+<path id="grid-x-6" d="M 300 142 L 300 408" style="fill: none; stroke: #e0e0e0; stroke-width: 0.394074px;" />
+<path id="grid-x-7" d="M 350 142 L 350 408" style="fill: none; stroke: #e0e0e0; stroke-width: 0.394074px;" />
+<path id="grid-x-8" d="M 400 142 L 400 408" style="fill: none; stroke: #e0e0e0; stroke-width: 0.394074px;" />
+<path id="grid-y-3" d="M 142 150 L 408 150" style="fill: none; stroke: #e0e0e0; stroke-width: 0.394074px;" />
+<path id="grid-y-4" d="M 142 200 L 408 200" style="fill: none; stroke: #e0e0e0; stroke-width: 0.394074px;" />
+<path id="grid-y-5" d="M 142 250 L 408 250" style="fill: none; stroke: #e0e0e0; stroke-width: 0.394074px;" />
+<path id="grid-y-6" d="M 142 300 L 408 300" style="fill: none; stroke: #e0e0e0; stroke-width: 0.394074px;" />
+<path id="grid-y-7" d="M 142 350 L 408 350" style="fill: none; stroke: #e0e0e0; stroke-width: 0.394074px;" />
+<path id="grid-y-8" d="M 142 400 L 408 400" style="fill: none; stroke: #e0e0e0; stroke-width: 0.394074px;" />
+</g>
+
+<g inkscape:groupmode="layer" inkscape:label="ShapesRect">
+<rect id="rect-1" x="150" y="150" width="100" height="100" style="stroke-width: 1px; stroke: black; fill: grey; stroke-opacity: 0.5; fill-opacity: 0.4;" />
+</g>
+<g inkscape:groupmode="layer" inkscape:label="DisplayConnectors">
+<path id="disp-2" d="M 200 200 L 200 150 L 400 150 L 400 400 " style="fill: none; stroke: black; stroke-width: 1px;" />
+</g>
+<g id="notes" inkscape:groupmode="layer" inkscape:label="TestNotes">
+<text id="ruler-x-3" x="150" y="134.907" text-anchor="middle" dominant-baseline="central" style="font-family: monospace; font-size: 4.72889px; fill: #707070;">150</text>
+<text id="ruler-x-4" x="200" y="134.907" text-anchor="middle" dominant-baseline="central" style="font-family: monospace; font-size: 4.72889px; fill: #707070;">200</text>
+<text id="ruler-x-5" x="250" y="134.907" text-anchor="middle" dominant-baseline="central" style="font-family: monospace; font-size: 4.72889px; fill: #707070;">250</text>
+<text id="ruler-x-6" x="300" y="134.907" text-anchor="middle" dominant-baseline="central" style="font-family: monospace; font-size: 4.72889px; fill: #707070;">300</text>
+<text id="ruler-x-7" x="350" y="134.907" text-anchor="middle" dominant-baseline="central" style="font-family: monospace; font-size: 4.72889px; fill: #707070;">350</text>
+<text id="ruler-x-8" x="400" y="134.907" text-anchor="middle" dominant-baseline="central" style="font-family: monospace; font-size: 4.72889px; fill: #707070;">400</text>
+<text id="ruler-y-3" x="140.522" y="150" text-anchor="end" dominant-baseline="central" style="font-family: monospace; font-size: 4.72889px; fill: #707070;">150</text>
+<text id="ruler-y-4" x="140.522" y="200" text-anchor="end" dominant-baseline="central" style="font-family: monospace; font-size: 4.72889px; fill: #707070;">200</text>
+<text id="ruler-y-5" x="140.522" y="250" text-anchor="end" dominant-baseline="central" style="font-family: monospace; font-size: 4.72889px; fill: #707070;">250</text>
+<text id="ruler-y-6" x="140.522" y="300" text-anchor="end" dominant-baseline="central" style="font-family: monospace; font-size: 4.72889px; fill: #707070;">300</text>
+<text id="ruler-y-7" x="140.522" y="350" text-anchor="end" dominant-baseline="central" style="font-family: monospace; font-size: 4.72889px; fill: #707070;">350</text>
+<text id="ruler-y-8" x="140.522" y="400" text-anchor="end" dominant-baseline="central" style="font-family: monospace; font-size: 4.72889px; fill: #707070;">400</text>
+<path id="axes" d="M 128.996 130.178 L 136.089 130.178 M 134.316 128.404 L 136.089 130.178 L 134.316 131.951 M 128.996 130.178 L 128.996 137.271 M 127.222 135.498 L 128.996 137.271 L 130.769 135.498" style="fill: none; stroke: #707070; stroke-width: 0.591111px;" />
+<text id="axes-x" x="137.567" y="130.178" dominant-baseline="central" style="font-family: monospace; font-size: 4.72889px; fill: #707070;">x</text>
+<text id="axes-y" x="131.951" y="137.271" dominant-baseline="central" style="font-family: monospace; font-size: 4.72889px; fill: #707070;">y</text>
+<text id="note-text-0" x="147.911" y="413.911" dominant-baseline="hanging" style="font-family: monospace; font-size: 5.91111px; fill: black; white-space: pre;">Expected: the route leaves the shape's centre pin, which is visible</text>
+<text id="note-text-1" x="147.911" y="421.596" dominant-baseline="hanging" style="font-family: monospace; font-size: 5.91111px; fill: black; white-space: pre;">only Up, upwards (towards smaller y).</text>
+</g>
+</svg>

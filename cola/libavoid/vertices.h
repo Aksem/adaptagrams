@@ -126,6 +126,9 @@ class VertInf
         unsigned int pathLeadsBackTo(const VertInf *start) const;
         void setVisibleDirections(const ConnDirFlags directions);
         ConnDirFlags directionFrom(const VertInf *other) const;
+        // directionFrom() sees this vertex in a direction from another only
+        // when their coordinates differ by more than this.
+        static constexpr double directionEpsilon = 0.000001;
         // Checks if this vertex has the target as a visibility neighbour.
         EdgeInf *hasNeighbour(VertInf *target, bool orthogonal) const;
         void orphan(void);

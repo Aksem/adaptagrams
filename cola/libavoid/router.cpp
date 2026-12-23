@@ -159,6 +159,14 @@ Router::~Router()
         conn = connRefs.begin();
     }
 
+    // Delete remaining clusters.
+    while (!clusterRefs.empty())
+    {
+        ClusterRef *cluster = clusterRefs.front();
+        cluster->makeInactive();
+        delete cluster;
+    }
+
     // Remove remaining obstacles (shapes and junctions).
     ObstacleList::iterator obstacle =  m_obstacles.begin();
     while (obstacle != m_obstacles.end())
@@ -900,7 +908,7 @@ void Router::addCluster(ClusterRef *cluster)
     cluster->makeActive();
     
     unsigned int pid = cluster->id();
-    ReferencingPolygon& poly = cluster->polygon();
+    const ReferencingPolygon& poly = cluster->polygon();
 
     adjustClustersWithAdd(poly, pid);
 }
@@ -913,6 +921,10 @@ void Router::deleteCluster(ClusterRef *cluster)
     unsigned int pid = cluster->id();
     
     adjustClustersWithDel(pid);
+
+    m_currently_calling_destructors = true;
+    delete cluster;
+    m_currently_calling_destructors = false;
 }
 
 
@@ -1543,6 +1555,12 @@ void Router::improveCrossings(void)
         return;
     }
 
+    // Every return below stops the timer: a timer left running would make
+    // the next TIMER_START fail its assertion in debug builds. The
+    // transaction goes on after an abort, to hyperedge improvement and
+    // nudging, which have timers of their own.
+    TIMER_START(this, tmCrossings);
+
     // Information on crossing connector groups.
     CrossingConnectorsInfo crossingConnInfo;
 
@@ -1561,6 +1579,7 @@ void Router::improveCrossings(void)
         if (m_abort_transaction)
         {
             m_in_crossing_rerouting_stage = false;
+            TIMER_STOP(this);
             return;
         }
     
@@ -1661,6 +1680,7 @@ void Router::improveCrossings(void)
                     if (m_abort_transaction)
                     {
                         m_in_crossing_rerouting_stage = false;
+                        TIMER_STOP(this);
                         return;
                     }
                     ++numOfConnsRerouted;
@@ -1672,6 +1692,7 @@ void Router::improveCrossings(void)
         }
     }
     m_in_crossing_rerouting_stage = false;
+    TIMER_STOP(this);
 }
 
 

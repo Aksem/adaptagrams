@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" viewBox="-32.0356 -30.1867 440.036 429.538">
+<g id="grid" inkscape:groupmode="layer" inkscape:label="TestGrid">
+<path id="grid-x-0" d="M 0 -8 L 0 318" style="fill: none; stroke: #a0a0a0; stroke-width: 0.616296px;" />
+<path id="grid-x-1" d="M 100 -8 L 100 318" style="fill: none; stroke: #e0e0e0; stroke-width: 0.616296px;" />
+<path id="grid-x-2" d="M 200 -8 L 200 318" style="fill: none; stroke: #e0e0e0; stroke-width: 0.616296px;" />
+<path id="grid-x-3" d="M 300 -8 L 300 318" style="fill: none; stroke: #e0e0e0; stroke-width: 0.616296px;" />
+<path id="grid-x-4" d="M 400 -8 L 400 318" style="fill: none; stroke: #e0e0e0; stroke-width: 0.616296px;" />
+<path id="grid-y-0" d="M -8 0 L 408 0" style="fill: none; stroke: #a0a0a0; stroke-width: 0.616296px;" />
+<path id="grid-y-1" d="M -8 100 L 408 100" style="fill: none; stroke: #e0e0e0; stroke-width: 0.616296px;" />
+<path id="grid-y-2" d="M -8 200 L 408 200" style="fill: none; stroke: #e0e0e0; stroke-width: 0.616296px;" />
+<path id="grid-y-3" d="M -8 300 L 408 300" style="fill: none; stroke: #e0e0e0; stroke-width: 0.616296px;" />
+</g>
+
+<g inkscape:groupmode="layer" inkscape:label="ShapesRect">
+<rect id="rect-2" x="190" y="290" width="20" height="20" style="stroke-width: 1px; stroke: black; fill: grey; stroke-opacity: 0.5; fill-opacity: 0.4;" />
+</g>
+<g inkscape:groupmode="layer" inkscape:label="DisplayConnectors">
+<path id="disp-1" d="M 0 0 L 0 290 L 200 290 L 200 200 L 400 0 " style="fill: none; stroke: black; stroke-width: 1px;" />
+</g>
+<g id="notes" inkscape:groupmode="layer" inkscape:label="TestNotes">
+<circle id="note-checkpoint-1-0" cx="200" cy="200" r="4.62222" style="fill: none; stroke: red; stroke-width: 1px;" />
+<text id="ruler-x-0" x="0" y="-19.0933" text-anchor="middle" dominant-baseline="central" style="font-family: monospace; font-size: 7.39556px; fill: #707070;">0</text>
+<text id="ruler-x-1" x="100" y="-19.0933" text-anchor="middle" dominant-baseline="central" style="font-family: monospace; font-size: 7.39556px; fill: #707070;">100</text>
+<text id="ruler-x-2" x="200" y="-19.0933" text-anchor="middle" dominant-baseline="central" style="font-family: monospace; font-size: 7.39556px; fill: #707070;">200</text>
+<text id="ruler-x-3" x="300" y="-19.0933" text-anchor="middle" dominant-baseline="central" style="font-family: monospace; font-size: 7.39556px; fill: #707070;">300</text>
+<text id="ruler-x-4" x="400" y="-19.0933" text-anchor="middle" dominant-baseline="central" style="font-family: monospace; font-size: 7.39556px; fill: #707070;">400</text>
+<text id="ruler-y-0" x="-10.3111" y="0" text-anchor="end" dominant-baseline="central" style="font-family: monospace; font-size: 7.39556px; fill: #707070;">0</text>
+<text id="ruler-y-1" x="-10.3111" y="100" text-anchor="end" dominant-baseline="central" style="font-family: monospace; font-size: 7.39556px; fill: #707070;">100</text>
+<text id="ruler-y-2" x="-10.3111" y="200" text-anchor="end" dominant-baseline="central" style="font-family: monospace; font-size: 7.39556px; fill: #707070;">200</text>
+<text id="ruler-y-3" x="-10.3111" y="300" text-anchor="end" dominant-baseline="central" style="font-family: monospace; font-size: 7.39556px; fill: #707070;">300</text>
+<path id="axes" d="M -28.3378 -26.4889 L -17.2444 -26.4889 M -20.0178 -29.2622 L -17.2444 -26.4889 L -20.0178 -23.7156 M -28.3378 -26.4889 L -28.3378 -15.3956 M -31.1111 -18.1689 L -28.3378 -15.3956 L -25.5644 -18.1689" style="fill: none; stroke: #707070; stroke-width: 0.924444px;" />
+<text id="axes-x" x="-14.9333" y="-26.4889" dominant-baseline="central" style="font-family: monospace; font-size: 7.39556px; fill: #707070;">x</text>
+<text id="axes-y" x="-23.7156" y="-15.3956" dominant-baseline="central" style="font-family: monospace; font-size: 7.39556px; fill: #707070;">y</text>
+<text id="note-text-0" x="1.24444" y="327.244" dominant-baseline="hanging" style="font-family: monospace; font-size: 9.24444px; fill: black; white-space: pre;">The checkpoint (red circle) is entered from and left towards one side,</text>
+<text id="note-text-1" x="1.24444" y="339.262" dominant-baseline="hanging" style="font-family: monospace; font-size: 9.24444px; fill: black; white-space: pre;">which the router finds no route for: the diagonal is the fallback of</text>
+<text id="note-text-2" x="1.24444" y="351.28" dominant-baseline="hanging" style="font-family: monospace; font-size: 9.24444px; fill: black; white-space: pre;">#100. The route isn't checked.</text>
+<text id="note-text-3" x="1.24444" y="363.298" dominant-baseline="hanging" style="font-family: monospace; font-size: 9.24444px; fill: black; white-space: pre;">Expected: no vertex of the visibility graph lies outside the scene, x 0</text>
+<text id="note-text-4" x="1.24444" y="375.316" dominant-baseline="hanging" style="font-family: monospace; font-size: 9.24444px; fill: black; white-space: pre;">to 400 and y 0 to 310. The picture doesn't show the graph: the test</text>
+<text id="note-text-5" x="1.24444" y="387.333" dominant-baseline="hanging" style="font-family: monospace; font-size: 9.24444px; fill: black; white-space: pre;">checks it.</text>
+</g>
+</svg>

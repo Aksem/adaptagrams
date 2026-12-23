@@ -564,6 +564,21 @@ class AVOID_EXPORT Router {
         //!
         void deleteConnector(ConnRef *connector);
 
+        //! @brief Remove a cluster from the router scene and free it.
+        //!
+        //! Both happen at once, whether or not the router is using
+        //! transactions.  Connectors already routed are not rerouted because
+        //! of it: they keep any detour around the cluster until something
+        //! else makes the router reroute them
+        //! (https://github.com/Aksem/adaptagrams/issues/135).
+        //!
+        //! You should not use the cluster reference again after this call.
+        //!
+        //! @param[in]  cluster  Pointer reference to the cluster being
+        //!                      removed.
+        //!
+        void deleteCluster(ClusterRef *cluster);
+
         //! @brief Move an existing junction within the router scene.
         //!
         //! Connectors that are attached to this junction will be rerouted 
@@ -777,7 +792,6 @@ class AVOID_EXPORT Router {
         // need to cal this.  Instead use processTransaction().
         void processActions(void);
         
-        void deleteCluster(ClusterRef *cluster);
         void attachedShapes(IntList &shapes, const unsigned int shapeId,
                 const unsigned int type);
         void attachedConns(IntList &conns, const unsigned int shapeId,
@@ -856,6 +870,9 @@ class AVOID_EXPORT Router {
                 const int p_cluster);
         void adjustClustersWithDel(const int p_cluster);
         void rerouteAndCallbackConnectors(void);
+        // Finds connectors that cross or share fixed paths and reroutes
+        // them, if crossingPenalty or fixedSharedPathPenalty is set. Stops
+        // early if the transaction is aborted.
         void improveCrossings(void);
 
         ActionInfoList actionList;

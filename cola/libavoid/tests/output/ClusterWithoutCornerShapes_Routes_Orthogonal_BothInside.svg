@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" viewBox="85.2978 85.8133 122.702 131.467">
+<g id="grid" inkscape:groupmode="layer" inkscape:label="TestGrid">
+<path id="grid-x-5" d="M 100 92 L 100 208" style="fill: none; stroke: #e0e0e0; stroke-width: 0.171852px;" />
+<path id="grid-x-6" d="M 120 92 L 120 208" style="fill: none; stroke: #e0e0e0; stroke-width: 0.171852px;" />
+<path id="grid-x-7" d="M 140 92 L 140 208" style="fill: none; stroke: #e0e0e0; stroke-width: 0.171852px;" />
+<path id="grid-x-8" d="M 160 92 L 160 208" style="fill: none; stroke: #e0e0e0; stroke-width: 0.171852px;" />
+<path id="grid-x-9" d="M 180 92 L 180 208" style="fill: none; stroke: #e0e0e0; stroke-width: 0.171852px;" />
+<path id="grid-x-10" d="M 200 92 L 200 208" style="fill: none; stroke: #e0e0e0; stroke-width: 0.171852px;" />
+<path id="grid-y-5" d="M 92 100 L 208 100" style="fill: none; stroke: #e0e0e0; stroke-width: 0.171852px;" />
+<path id="grid-y-6" d="M 92 120 L 208 120" style="fill: none; stroke: #e0e0e0; stroke-width: 0.171852px;" />
+<path id="grid-y-7" d="M 92 140 L 208 140" style="fill: none; stroke: #e0e0e0; stroke-width: 0.171852px;" />
+<path id="grid-y-8" d="M 92 160 L 208 160" style="fill: none; stroke: #e0e0e0; stroke-width: 0.171852px;" />
+<path id="grid-y-9" d="M 92 180 L 208 180" style="fill: none; stroke: #e0e0e0; stroke-width: 0.171852px;" />
+<path id="grid-y-10" d="M 92 200 L 208 200" style="fill: none; stroke: #e0e0e0; stroke-width: 0.171852px;" />
+</g>
+
+<g inkscape:groupmode="layer" inkscape:label="ShapesRect">
+<rect id="rect-1" x="140" y="140" width="20" height="20" style="stroke-width: 1px; stroke: black; fill: grey; stroke-opacity: 0.5; fill-opacity: 0.4;" />
+</g>
+<g inkscape:groupmode="layer" inkscape:label="DisplayConnectors">
+<path id="disp-3" d="M 120 120 L 180 120 L 180 180 " style="fill: none; stroke: black; stroke-width: 1px;" />
+</g>
+<g id="notes" inkscape:groupmode="layer" inkscape:label="TestNotes">
+<path id="note-cluster-2" d="M 200 100 L 200 200 L 100 200 L 100 100 Z" style="fill: none; stroke: #1f5fbf; stroke-width: 1px; stroke-dasharray: 4 3;" />
+<text id="ruler-x-5" x="100" y="88.9067" text-anchor="middle" dominant-baseline="central" style="font-family: monospace; font-size: 2.06222px; fill: #707070;">100</text>
+<text id="ruler-x-6" x="120" y="88.9067" text-anchor="middle" dominant-baseline="central" style="font-family: monospace; font-size: 2.06222px; fill: #707070;">120</text>
+<text id="ruler-x-7" x="140" y="88.9067" text-anchor="middle" dominant-baseline="central" style="font-family: monospace; font-size: 2.06222px; fill: #707070;">140</text>
+<text id="ruler-x-8" x="160" y="88.9067" text-anchor="middle" dominant-baseline="central" style="font-family: monospace; font-size: 2.06222px; fill: #707070;">160</text>
+<text id="ruler-x-9" x="180" y="88.9067" text-anchor="middle" dominant-baseline="central" style="font-family: monospace; font-size: 2.06222px; fill: #707070;">180</text>
+<text id="ruler-x-10" x="200" y="88.9067" text-anchor="middle" dominant-baseline="central" style="font-family: monospace; font-size: 2.06222px; fill: #707070;">200</text>
+<text id="ruler-y-5" x="91.3556" y="100" text-anchor="end" dominant-baseline="central" style="font-family: monospace; font-size: 2.06222px; fill: #707070;">100</text>
+<text id="ruler-y-6" x="91.3556" y="120" text-anchor="end" dominant-baseline="central" style="font-family: monospace; font-size: 2.06222px; fill: #707070;">120</text>
+<text id="ruler-y-7" x="91.3556" y="140" text-anchor="end" dominant-baseline="central" style="font-family: monospace; font-size: 2.06222px; fill: #707070;">140</text>
+<text id="ruler-y-8" x="91.3556" y="160" text-anchor="end" dominant-baseline="central" style="font-family: monospace; font-size: 2.06222px; fill: #707070;">160</text>
+<text id="ruler-y-9" x="91.3556" y="180" text-anchor="end" dominant-baseline="central" style="font-family: monospace; font-size: 2.06222px; fill: #707070;">180</text>
+<text id="ruler-y-10" x="91.3556" y="200" text-anchor="end" dominant-baseline="central" style="font-family: monospace; font-size: 2.06222px; fill: #707070;">200</text>
+<path id="axes" d="M 86.3289 86.8444 L 89.4222 86.8444 M 88.6489 86.0711 L 89.4222 86.8444 L 88.6489 87.6178 M 86.3289 86.8444 L 86.3289 89.9378 M 85.5556 89.1644 L 86.3289 89.9378 L 87.1022 89.1644" style="fill: none; stroke: #707070; stroke-width: 0.257778px;" />
+<text id="axes-x" x="90.0667" y="86.8444" dominant-baseline="central" style="font-family: monospace; font-size: 2.06222px; fill: #707070;">x</text>
+<text id="axes-y" x="87.6178" y="89.9378" dominant-baseline="central" style="font-family: monospace; font-size: 2.06222px; fill: #707070;">y</text>
+<text id="note-text-0" x="94.5778" y="210.578" dominant-baseline="hanging" style="font-family: monospace; font-size: 2.57778px; fill: black; white-space: pre;">Expected: a valid route between its ends. Whether it goes around the</text>
+<text id="note-text-1" x="94.5778" y="213.929" dominant-baseline="hanging" style="font-family: monospace; font-size: 2.57778px; fill: black; white-space: pre;">cluster (dashed blue) isn't checked.</text>
+</g>
+</svg>

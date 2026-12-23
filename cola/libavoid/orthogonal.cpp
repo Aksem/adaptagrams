@@ -28,13 +28,14 @@
 #include <cmath>
 #include <set>
 #include <list>
-#include <algorithm>
 #include <iterator>
+#include <algorithm>
 
 #include "libavoid/router.h"
 #include "libavoid/geomtypes.h"
 #include "libavoid/shape.h"
 #include "libavoid/orthogonal.h"
+#include "libavoid/nudging.h"
 #include "libavoid/connend.h"
 #include "libavoid/connector.h"
 #include "libavoid/junction.h"
@@ -47,11 +48,6 @@
 namespace Avoid {
 
 
-// IDs:
-static const int freeSegmentID  = 0;
-static const int fixedSegmentID = 1;
-static const int channelLeftID  = 2;
-static const int channelRightID = 3;
 // Weights:
 static const double freeWeight   = 0.00001;
 static const double strongWeight = 0.001;
@@ -1333,8 +1329,39 @@ class SegmentListWrapper
     public:
         LineSegment *insert(LineSegment segment)
         {
+            // Only segments on the same line (same pos) can overlap, and
+            // both sweeps insert the segments of a line together, in one
+            // batch of events at that position, with batches in increasing
+            // position (compare_events() sorts by pos first). So the
+            // segments that can overlap are those at the end of the list.
+            // Scanning the whole list would compare every horizontal segment
+            // found so far: segments² for the vertical sweep. A map of lists
+            // keyed by position (mjwybrow/adaptagrams#90) would find the line
+            // without relying on the insertion order, but allocates a node
+            // per line and needs a flat list kept in step with it for list()
+            // and sort().
+            //
+            // The scan runs forward from the line's first segment because
+            // the last overlapping segment in list order survives a merge,
+            // and it keeps its shapeSide, which decides the IDs of vertices
+            // created on the line later, and so the routes (see the tests in
+            // visibilityGraphMerges.cpp).
+            //
+            // If a segment were inserted after a line of greater position,
+            // the assertion fails in debug builds. In release builds it
+            // isn't merged with the segments of its line inserted before
+            // that other line, so the graph gets overlapping segments
+            // instead of one.
+            COLA_ASSERT(_list.empty() || (_list.back().pos <= segment.pos));
+            SegmentList::iterator lineBegin = _list.end();
+            while ((lineBegin != _list.begin()) &&
+                    (std::prev(lineBegin)->pos == segment.pos))
+            {
+                --lineBegin;
+            }
+
             SegmentList::iterator found = _list.end();
-            for (SegmentList::iterator curr = _list.begin();
+            for (SegmentList::iterator curr = lineBegin;
                     curr != _list.end(); ++curr)
             {
                 if (curr->overlaps(segment))
@@ -1835,6 +1862,85 @@ void fixConnectionPointVisibilityOnOutsideOfVisibilityGraph(Event **events,
     }
 }
 
+// Returns the sides of the scene beyond which a checkpoint needs room to
+// turn: for each side among the two of `dim` (ConnDirUp and ConnDirDown for
+// YDIM, ConnDirLeft and ConnDirRight for XDIM), whether an orthogonal
+// connector without a fixed route has a checkpoint on the scene's outermost
+// line on that side (`minPos` or `maxPos`, ties included) whose arrival or
+// departure is restricted to directions that include the side.
+static ConnDirFlags sidesNeedingRoomBeyondCheckpoints(Router *router,
+        size_t dim, double minPos, double maxPos)
+{
+    const ConnDirFlags minSide = (dim == YDIM) ? ConnDirUp : ConnDirLeft;
+    const ConnDirFlags maxSide = (dim == YDIM) ? ConnDirDown : ConnDirRight;
+    ConnDirFlags sides = ConnDirNone;
+    for (ConnRefList::const_iterator it = router->connRefs.begin();
+            it != router->connRefs.end(); ++it)
+    {
+        // Polyline routes don't use the orthogonal graph, a fixed route
+        // isn't searched, and a line beyond the scene can change other
+        // orthogonal routes (a way around a cluster, for example).
+        if (((*it)->routingType() != ConnType_Orthogonal) ||
+                (*it)->hasFixedRoute())
+        {
+            continue;
+        }
+        const std::vector<Checkpoint> checkpoints =
+                (*it)->routingCheckpoints();
+        for (size_t i = 0; i < checkpoints.size(); ++i)
+        {
+            const Checkpoint& checkpoint = checkpoints[i];
+            // ConnRef::generateCheckpointsPath() restricts a direction
+            // set only when it isn't ConnDirAll.
+            ConnDirFlags restricted = ConnDirNone;
+            if (checkpoint.arrivalDirections != ConnDirAll)
+            {
+                restricted |= checkpoint.arrivalDirections;
+            }
+            if (checkpoint.departureDirections != ConnDirAll)
+            {
+                restricted |= checkpoint.departureDirections;
+            }
+            const double pos = checkpoint.point[dim];
+            if ((restricted & minSide) && (pos <= minPos))
+            {
+                sides |= minSide;
+            }
+            if ((restricted & maxSide) && (pos >= maxPos))
+            {
+                sides |= maxSide;
+            }
+        }
+    }
+    return sides;
+}
+
+// Returns the position of the line added for
+// sidesNeedingRoomBeyondCheckpoints() beyond `outermost`, the scene's
+// outermost position on one side: before it for `sign` -1, after it for 1.
+// It lies idealNudgingDistance beyond, or 1 beyond when that parameter is 0
+// or puts the line within VertInf::directionEpsilon of `outermost` (a tiny
+// spacing, or one lost to rounding at large coordinates): there the
+// checkpoint's vertex would see the line in no direction, and get no edge to
+// it. From 2^53 (about 9e15), 1 is rounded too: to 2, so that the line lies
+// 2 beyond, or to 0. Then it returns `outermost`, and the caller adds no
+// line: there is no room to give, and a second line at the same position
+// would break the order of the segment list (LineSegment::operator<()
+// asserts on it).
+static double roomLinePosition(Router *router, double outermost, double sign)
+{
+    // The spacing users chose between parallel segments, so that the turn
+    // looks like the gap between two routes. It is never negative:
+    // Router::setRoutingParameter() replaces a negative value with 4.
+    const double gap = router->routingParameter(idealNudgingDistance);
+    const double pos = outermost + (sign * gap);
+    if (std::fabs(pos - outermost) > VertInf::directionEpsilon)
+    {
+        return pos;
+    }
+    return outermost + sign;
+}
+
 extern void generateStaticOrthogonalVisGraph(Router *router)
 {
     const size_t n = router->m_obstacles.size();
@@ -1916,6 +2022,30 @@ extern void generateStaticOrthogonalVisGraph(Router *router)
     fixConnectionPointVisibilityOnOutsideOfVisibilityGraph(events, totalEvents,
             (ConnDirLeft | ConnDirRight));
 
+    // A checkpoint's ray toward a side gets a vertex only where a line of
+    // the other dimension crosses it, and lines exist only through shape
+    // edges and connection points. So a checkpoint with nothing beyond it
+    // on a side it may leave toward or arrive from has no edge on that side
+    // (issue #75). Each sweep adds one line beyond the scene on such a
+    // side: the line spans the scene, so it crosses the checkpoint's ray and
+    // the outer lines of the scene, and the route can turn there and come
+    // back. Every orthogonal route is searched on this graph, so other routes
+    // can take a line too (around a cluster, for example). That is why the
+    // lines are added only where a checkpoint needs them: a frame around
+    // every scene would change routes and hyperedge trees in scenes without
+    // such a checkpoint. Widening the checkpoint's visibility, as the fix
+    // above does for endpoints, would ignore the direction the caller asked
+    // for.
+    ConnDirFlags roomSides = ConnDirNone;
+    double minEventPos = 0, maxEventPos = 0;
+    if (totalEvents > 0)
+    {
+        minEventPos = events[0]->pos;
+        maxEventPos = events[totalEvents - 1]->pos;
+        roomSides = sidesNeedingRoomBeyondCheckpoints(router, YDIM,
+                minEventPos, maxEventPos);
+    }
+
     // Process the vertical sweep -- creating candidate horizontal edges.
     // We do multiple passes over sections of the list, so we can add relevant
     // entries to the scanline that might follow, before processing them.
@@ -1964,6 +2094,25 @@ extern void generateStaticOrthogonalVisGraph(Router *router)
     for (unsigned i = 0; i < totalEvents; ++i)
     {
         delete events[i];
+    }
+
+    // Lines that span the scene: they lie outside it, so they can't overlap
+    // a line of the sweep and don't need SegmentListWrapper::insert().
+    if (roomSides & ConnDirUp)
+    {
+        const double pos = roomLinePosition(router, minEventPos, -1);
+        if (pos != minEventPos)
+        {
+            segments.list().push_back(LineSegment(-DBL_MAX, DBL_MAX, pos));
+        }
+    }
+    if (roomSides & ConnDirDown)
+    {
+        const double pos = roomLinePosition(router, maxEventPos, 1);
+        if (pos != maxEventPos)
+        {
+            segments.list().push_back(LineSegment(-DBL_MAX, DBL_MAX, pos));
+        }
     }
 
     segments.list().sort();
@@ -2017,6 +2166,27 @@ extern void generateStaticOrthogonalVisGraph(Router *router)
     // fix this by giving them visibility up and down.
     fixConnectionPointVisibilityOnOutsideOfVisibilityGraph(events, totalEvents,
             (ConnDirUp | ConnDirDown));
+
+    // The vertical lines beyond checkpoints that need room (see the vertical
+    // sweep). They are intersected with the horizontal segments in sweep
+    // order: the left one before every event, the right one after.
+    roomSides = ConnDirNone;
+    if (totalEvents > 0)
+    {
+        minEventPos = events[0]->pos;
+        maxEventPos = events[totalEvents - 1]->pos;
+        roomSides = sidesNeedingRoomBeyondCheckpoints(router, XDIM,
+                minEventPos, maxEventPos);
+    }
+    // The checkpoint that needs the line has a horizontal ray toward it, so
+    // the list isn't empty and the line crosses at least that ray.
+    const double leftRoomPos = roomLinePosition(router, minEventPos, -1);
+    if ((roomSides & ConnDirLeft) && !segments.list().empty() &&
+            (leftRoomPos != minEventPos))
+    {
+        LineSegment roomLine(-DBL_MAX, DBL_MAX, leftRoomPos);
+        intersectSegments(router, segments.list(), roomLine);
+    }
 
     // Process the horizontal sweep -- creating vertical visibility edges.
     thisPos = (totalEvents > 0) ? events[0]->pos : 0;
@@ -2073,6 +2243,14 @@ extern void generateStaticOrthogonalVisGraph(Router *router)
         delete events[i];
     }
     delete [] events;
+
+    const double rightRoomPos = roomLinePosition(router, maxEventPos, 1);
+    if ((roomSides & ConnDirRight) && !segments.list().empty() &&
+            (rightRoomPos != maxEventPos))
+    {
+        LineSegment roomLine(-DBL_MAX, DBL_MAX, rightRoomPos);
+        intersectSegments(router, segments.list(), roomLine);
+    }
 
     // Add portions of horizontal lines that are after the final vertical
     // position we considered.
@@ -2659,6 +2837,98 @@ class PotentialSegmentConstraint
 };
 
 
+void recordUnsatisfiedRanges(const Variables& vs,
+        std::list<UnsatisfiedRange>& unsatisfiedRanges)
+{
+    for (size_t i = 0; i < vs.size(); ++i)
+    {
+        // For each variable...
+        if (vs[i]->id != freeSegmentID)
+        {
+            // If it is a fixed segment (should stay still)...
+            if (fabs(vs[i]->finalPosition -
+                    vs[i]->desiredPosition) > 0.0001)
+            {
+                // We record ranges of unsatisfied variables based on
+                // the channel edges.
+                if (vs[i]->id == channelLeftID)
+                {
+                    // This is the left-hand-side of a channel.
+                    // A channel has a side variable only where it
+                    // is bounded (see nudging.h), so a left side
+                    // need not be followed by a right side: the
+                    // next variable can be the next segment's, or
+                    // there is none after the last segment's
+                    // channel. Only a left side followed by its
+                    // right side starts a range; a moved side that
+                    // starts none records nothing.
+                    if ((unsatisfiedRanges.empty() ||
+                            (unsatisfiedRanges.back().first !=
+                            unsatisfiedRanges.back().second)) &&
+                            (i + 1 < vs.size()) &&
+                            (vs[i + 1]->id == channelRightID))
+                    {
+                        // There are no existing unsatisfied ranges,
+                        // or there are but they are a valid range
+                        // (we've encountered the right-hand channel
+                        // edges already).
+                        // So, start a new unsatisfied range.
+                        unsatisfiedRanges.push_back(
+                                std::make_pair(i, i + 1));
+                    }
+                }
+                else if (vs[i]->id == channelRightID)
+                {
+                    // This is the right-hand-side of a channel.
+                    if (unsatisfiedRanges.empty())
+                    {
+                        // There are no existing unsatisfied ranges,
+                        // so start a new unsatisfied range.
+                        // We are looking at a unsatisfied right side
+                        // where the left side was satisfied, so the
+                        // range begins at the previous variable,
+                        // the channel's left side if it has one.
+                        // A channel without a left bound has no left
+                        // side variable, so the previous variable is
+                        // then this segment's own, and the side
+                        // starts no range (see the left side above).
+                        // A right side first in vs has no variable
+                        // before it, and starts no range either.
+                        if ((i > 0) && (vs[i - 1]->id == channelLeftID))
+                        {
+                            unsatisfiedRanges.push_back(
+                                    std::make_pair(i - 1, i));
+                        }
+                    }
+                    else
+                    {
+                        // Expand the existing range to include index.
+                        unsatisfiedRanges.back().second = i;
+                    }
+                }
+                else if (vs[i]->id == fixedSegmentID)
+                {
+                    // Fixed connector segments can also start and
+                    // extend unsatisfied variable ranges.
+                    if (unsatisfiedRanges.empty())
+                    {
+                        // There are no existing unsatisfied ranges,
+                        // so start a new unsatisfied range.
+                        unsatisfiedRanges.push_back(
+                                std::make_pair(i, i));
+                    }
+                    else
+                    {
+                        // Expand the existing range to include index.
+                        unsatisfiedRanges.back().second = i;
+                    }
+                }
+            }
+        }
+    }
+}
+
+
 class ImproveOrthogonalRoutes
 {
 public:
@@ -3051,91 +3321,21 @@ bool ImproveOrthogonalRoutes::nudgeRegion(ShiftSegmentList& currentRegion,
     bool justAddedConstraint = false;
     bool satisfied;
 
-    typedef std::pair<size_t, size_t> UnsatisfiedRange;
     std::list<UnsatisfiedRange> unsatisfiedRanges;
     do
     {
         IncSolver f(vs, cs);
         f.solve();
 
-        for (size_t i = 0; i < vs.size(); ++i)
-        {
-            // For each variable...
-            if (vs[i]->id != freeSegmentID)
-            {
-                // If it is a fixed segment (should stay still)...
-                if (fabs(vs[i]->finalPosition -
-                        vs[i]->desiredPosition) > 0.0001)
-                {
-                    // We record ranges of unsatisfied variables based on
-                    // the channel edges.
-                    if (vs[i]->id == channelLeftID)
-                    {
-                        // This is the left-hand-side of a channel.
-                        if ((unsatisfiedRanges.empty() ||
-                                (unsatisfiedRanges.back().first !=
-                                unsatisfiedRanges.back().second))
-                                // the next variable can also have id different from `channelRightID`
-                                // e.g. see `orthogonal/nudging` test, there is a case when the next node has id
-                                // `freeSegmentID`. Why?
-                                // Nevertheless, this filtering doesn't affect end result.
-                                && vs[i + 1]->id == channelRightID)
-                        {
-                            // There are no existing unsatisfied ranges,
-                            // or there are but they are a valid range
-                            // (we've encountered the right-hand channel
-                            // edges already).
-                            // So, start a new unsatisfied range.
-                            unsatisfiedRanges.push_back(
-                                    std::make_pair(i, i + 1));
-                        }
-                    }
-                    else if (vs[i]->id == channelRightID)
-                    {
-                        // This is the right-hand-side of a channel.
-                        if (unsatisfiedRanges.empty())
-                        {
-                            // There are no existing unsatisfied ranges,
-                            // so start a new unsatisfied range.
-                            // We are looking at a unsatisfied right side
-                            // where the left side was satisfied, so the
-                            // range begins at the previous variable
-                            // which should be a left channel side.
-                            COLA_ASSERT(i > 0);
-                            // the previous variable can also have id different from `channelLeftID`. Why?
-                            // Nevertheless, this filtering doesn't affect end result.
-                            if (vs[i - 1]->id == channelLeftID)
-                            {
-                                unsatisfiedRanges.push_back(
-                                        std::make_pair(i - 1, i));
-                            }
-                        }
-                        else
-                        {
-                            // Expand the existing range to include index.
-                            unsatisfiedRanges.back().second = i;
-                        }
-                    }
-                    else if (vs[i]->id == fixedSegmentID)
-                    {
-                        // Fixed connector segments can also start and
-                        // extend unsatisfied variable ranges.
-                        if (unsatisfiedRanges.empty())
-                        {
-                            // There are no existing unsatisfied ranges,
-                            // so start a new unsatisfied range.
-                            unsatisfiedRanges.push_back(
-                                    std::make_pair(i, i));
-                        }
-                        else
-                        {
-                            // Expand the existing range to include index.
-                            unsatisfiedRanges.back().second = i;
-                        }
-                    }
-                }
-            }
-        }
+        // Record the ranges of variables whose constraints the
+        // solution doesn't satisfy. Any range makes the problem
+        // unsatisfied: when unifying, a constraint just added is
+        // rolled back; when nudging, the separations within the
+        // ranges are reduced and the problem is solved again. A
+        // moved channel side that starts no range (see nudging.h)
+        // records nothing, so if nothing else moved, the solution
+        // is accepted although the side moved.
+        recordUnsatisfiedRanges(vs, unsatisfiedRanges);
 
         // Determine if the problem was satisfied.
         satisfied = unsatisfiedRanges.empty();
@@ -3329,6 +3529,13 @@ void ImproveOrthogonalRoutes::simplifyOrthogonalRoutes(void)
 }
 
 
+bool boxesOverlap(const Box& a, const Box& b)
+{
+    return (a.min.x <= b.max.x) && (b.min.x <= a.max.x) &&
+           (a.min.y <= b.max.y) && (b.min.y <= a.max.y);
+}
+
+
 // Populates m_point_orders and m_shared_path_connectors_with_common_endpoints.
 void ImproveOrthogonalRoutes::buildOrthogonalNudgingOrderInfo(void)
 {
@@ -3358,6 +3565,38 @@ void ImproveOrthogonalRoutes::buildOrthogonalNudgingOrderInfo(void)
         connRoutes[ind] = connRefs[ind]->displayRoute();
     }
 
+    // Both loops below skip the pairs of routes whose bounding boxes don't
+    // meet. Examining a pair compares every point or segment of one route
+    // with every segment of the other, so examining every pair costs
+    // connectors² × segments² however far apart the routes are; a skipped
+    // pair costs at most four comparisons. The boxes of every pair are still
+    // compared, connectors² per call, and little is skipped where most
+    // routes' boxes overlap.
+    //
+    // A skipped pair has nothing to find. splitBranchingSegments() inserts
+    // into one route only a point of the other that lies strictly inside one
+    // of its segments, and countForSegment(), for two orthogonal connectors,
+    // records crossings, shared paths and point orders only at points of the
+    // two routes that are exactly equal. Either way the point belongs to both
+    // routes, so it lies in both boxes. Routes that only touch can share such
+    // a point, which is why the boxes are closed. And since an inserted point
+    // lies on a segment of its route, the boxes computed before splitting
+    // stay valid for the crossing loop.
+    //
+    // This holds exactly for horizontal and vertical segments. An orthogonal
+    // connector can also have a diagonal segment (a fixed route, or the
+    // direct line of a connector that no path reaches), and pointOnLine() can
+    // accept a point just outside a diagonal segment's box, within rounding
+    // error of one of its ends. Such a pair is skipped; examined, it fails an
+    // assertion in midVertexNumber() in debug builds, and in release builds
+    // gets a point that isn't on the segment
+    // (https://github.com/Aksem/adaptagrams/issues/73).
+    std::vector<Box> connBounds(connRefs.size());
+    for (size_t ind = 0; ind < connRefs.size(); ++ind)
+    {
+        connBounds[ind] = connRoutes[ind].offsetBoundingBox(0.0);
+    }
+
     // Do segment splitting.
     for (size_t ind1 = 0; ind1 < connRefs.size(); ++ind1)
     {
@@ -3380,6 +3619,11 @@ void ImproveOrthogonalRoutes::buildOrthogonalNudgingOrderInfo(void)
                 continue;
             }
 
+            if (!boxesOverlap(connBounds[ind1], connBounds[ind2]))
+            {
+                continue;
+            }
+
             Avoid::Polygon& route = connRoutes[ind1];
             Avoid::Polygon& route2 = connRoutes[ind2];
             splitBranchingSegments(route2, true, route);
@@ -3398,6 +3642,11 @@ void ImproveOrthogonalRoutes::buildOrthogonalNudgingOrderInfo(void)
         {
             ConnRef *conn2 = connRefs[ind2];
             if (conn2->routingType() != ConnType_Orthogonal)
+            {
+                continue;
+            }
+
+            if (!boxesOverlap(connBounds[ind1], connBounds[ind2]))
             {
                 continue;
             }

@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" viewBox="9.33333 52.48 424.827 205.947">
+<g id="grid" inkscape:groupmode="layer" inkscape:label="TestGrid">
+<path id="grid-x-1" d="M 100 72 L 100 208" style="fill: none; stroke: #e0e0e0; stroke-width: 0.542222px;" />
+<path id="grid-x-2" d="M 200 72 L 200 208" style="fill: none; stroke: #e0e0e0; stroke-width: 0.542222px;" />
+<path id="grid-x-3" d="M 300 72 L 300 208" style="fill: none; stroke: #e0e0e0; stroke-width: 0.542222px;" />
+<path id="grid-x-4" d="M 400 72 L 400 208" style="fill: none; stroke: #e0e0e0; stroke-width: 0.542222px;" />
+<path id="grid-y-1" d="M 30.48 100 L 434.16 100" style="fill: none; stroke: #e0e0e0; stroke-width: 0.542222px;" />
+<path id="grid-y-2" d="M 30.48 200 L 434.16 200" style="fill: none; stroke: #e0e0e0; stroke-width: 0.542222px;" />
+</g>
+
+<g inkscape:groupmode="layer" inkscape:label="ShapesRect">
+<rect id="rect-1" x="140" y="140" width="20" height="20" style="stroke-width: 1px; stroke: black; fill: grey; stroke-opacity: 0.5; fill-opacity: 0.4;" />
+</g>
+<g inkscape:groupmode="layer" inkscape:label="DisplayConnectors">
+<path id="disp-4" d="M 300 120 L 350 120 L 350 90 L 400 90 L 400 120 " style="fill: none; stroke: black; stroke-width: 1px;" />
+<path id="disp-3" d="M 50 120 L 50 90 L 250 90 L 250 120 " style="fill: none; stroke: black; stroke-width: 1px;" />
+</g>
+<path d="M 350 120 L 350 80" style="fill: none; stroke: red; stroke-width: 1px; stroke-opacity: 0.7;" />
+<path d="M 350 80 L 358 88" style="fill: none; stroke: red; stroke-width: 1px; stroke-opacity: 0.7;" />
+<path d="M 350 80 L 342 88" style="fill: none; stroke: red; stroke-width: 1px; stroke-opacity: 0.7;" />
+<g id="notes" inkscape:groupmode="layer" inkscape:label="TestNotes">
+<path id="note-cluster-2" d="M 200 100 L 200 200 L 100 200 L 100 100 Z" style="fill: none; stroke: #1f5fbf; stroke-width: 1px; stroke-dasharray: 4 3;" />
+<circle id="note-checkpoint-4-0" cx="350" cy="120" r="4.06667" style="fill: none; stroke: red; stroke-width: 1px;" />
+<text id="ruler-x-1" x="100" y="62.24" text-anchor="middle" dominant-baseline="central" style="font-family: monospace; font-size: 6.50667px; fill: #707070;">100</text>
+<text id="ruler-x-2" x="200" y="62.24" text-anchor="middle" dominant-baseline="central" style="font-family: monospace; font-size: 6.50667px; fill: #707070;">200</text>
+<text id="ruler-x-3" x="300" y="62.24" text-anchor="middle" dominant-baseline="central" style="font-family: monospace; font-size: 6.50667px; fill: #707070;">300</text>
+<text id="ruler-x-4" x="400" y="62.24" text-anchor="middle" dominant-baseline="central" style="font-family: monospace; font-size: 6.50667px; fill: #707070;">400</text>
+<text id="ruler-y-1" x="28.4467" y="100" text-anchor="end" dominant-baseline="central" style="font-family: monospace; font-size: 6.50667px; fill: #707070;">100</text>
+<text id="ruler-y-2" x="28.4467" y="200" text-anchor="end" dominant-baseline="central" style="font-family: monospace; font-size: 6.50667px; fill: #707070;">200</text>
+<path id="axes" d="M 12.5867 55.7333 L 22.3467 55.7333 M 19.9067 53.2933 L 22.3467 55.7333 L 19.9067 58.1733 M 12.5867 55.7333 L 12.5867 65.4933 M 10.1467 63.0533 L 12.5867 65.4933 L 15.0267 63.0533" style="fill: none; stroke: #707070; stroke-width: 0.813333px;" />
+<text id="axes-x" x="24.38" y="55.7333" dominant-baseline="central" style="font-family: monospace; font-size: 6.50667px; fill: #707070;">x</text>
+<text id="axes-y" x="16.6533" y="65.4933" dominant-baseline="central" style="font-family: monospace; font-size: 6.50667px; fill: #707070;">y</text>
+<text id="note-label-0" x="50" y="120" text-anchor="middle" dominant-baseline="central" style="font-family: monospace; font-size: 8.13333px; fill: #1f5fbf; paint-order: stroke; stroke: white; stroke-width: 2.03333px;">crossing</text>
+<text id="note-label-1" x="400" y="120" text-anchor="middle" dominant-baseline="central" style="font-family: monospace; font-size: 8.13333px; fill: #1f5fbf; paint-order: stroke; stroke: white; stroke-width: 2.03333px;">withCheckpoint</text>
+<text id="note-text-0" x="38.6133" y="216.133" dominant-baseline="hanging" style="font-family: monospace; font-size: 8.13333px; fill: black; white-space: pre;">withCheckpoint must leave its checkpoint (red circle) upwards (red arrow).</text>
+<text id="note-text-1" x="38.6133" y="226.707" dominant-baseline="hanging" style="font-family: monospace; font-size: 8.13333px; fill: black; white-space: pre;">Expected: withCheckpoint has a valid route, and crossing goes over the cluster</text>
+<text id="note-text-2" x="38.6133" y="237.28" dominant-baseline="hanging" style="font-family: monospace; font-size: 8.13333px; fill: black; white-space: pre;">(dashed blue) on the line y = 90 added above the scene: (50, 120) (50, 90)</text>
+<text id="note-text-3" x="38.6133" y="247.853" dominant-baseline="hanging" style="font-family: monospace; font-size: 8.13333px; fill: black; white-space: pre;">(250, 90) (250, 120).</text>
+</g>
+</svg>
