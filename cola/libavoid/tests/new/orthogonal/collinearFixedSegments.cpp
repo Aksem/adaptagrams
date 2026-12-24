@@ -1,6 +1,9 @@
 #include <algorithm>
+#include <iostream>
+#include <limits>
 #include <ostream>
 #include <string>
+#include <utility>
 #include <vector>
 #include "libavoid/libavoid.h"
 #include "gtest/gtest.h"
@@ -20,7 +23,10 @@
  *
  * The tests check that nudging picks that order where it can, and what it
  * must not give up for it: how connectors leave their ends, and the
- * separation of the other segments.
+ * separation of the other segments. They route each scene with the path
+ * search. Where a scene needs end segments that overlap or touch before
+ * nudging, the test checks that the search gave them. nudgingGivenRoutes.cpp
+ * checks nudging without the search.
  */
 
 namespace {
@@ -35,6 +41,50 @@ ConnDirFlags sourceSide(ConnRef *conn) {
 ConnDirFlags targetSide(ConnRef *conn) {
     const std::vector<Point>& route = conn->displayRoute().ps;
     return sideOf(route[route.size() - 2], route[route.size() - 1]);
+}
+
+// The first and the last segment of the route that the search found for
+// `conn`, before nudging, each from its corner to the connector's end point.
+std::vector<std::pair<Point, Point>> searchedEndSegments(ConnRef *conn) {
+    // The search can repeat an end point.
+    std::vector<Point> route;
+    for (const Point& p : conn->route().simplify().ps) {
+        if (route.empty() || (euclideanDist(route.back(), p) > 1e-6)) {
+            route.push_back(p);
+        }
+    }
+    if (route.size() < 3) {
+        return {};
+    }
+    return {{route[1], route[0]},
+            {route[route.size() - 2], route[route.size() - 1]}};
+}
+
+// The length that an end segment of `a` and one of `b` share before nudging,
+// if they lead to their end points in opposite directions: only then can an
+// order keep them apart. The longest of such pairs counts. Zero if they only
+// touch, negative if no such pair overlaps or touches.
+double searchedEndOverlap(ConnRef *a, ConnRef *b) {
+    double longest = -std::numeric_limits<double>::infinity();
+    for (const std::pair<Point, Point>& s : searchedEndSegments(a)) {
+        for (const std::pair<Point, Point>& t : searchedEndSegments(b)) {
+            if (sideOf(s.second, s.first) ==
+                    oppositeDirs(sideOf(t.second, t.first))) {
+                longest = std::max(longest,
+                        sharedLength(s.first, s.second, t.first, t.second));
+            }
+        }
+    }
+    return longest;
+}
+
+// Prints the routes of `conns` before nudging, so that a failure shows whether
+// the search or nudging gave the wrong route.
+void printSearchedRoutes(const std::vector<ConnRef *>& conns) {
+    for (size_t i = 0; i < conns.size(); ++i) {
+        std::cout << "c" << (i + 1) << " before nudging: "
+                  << routeToString(conns[i]->route().simplify()) << std::endl;
+    }
 }
 
 } // namespace
@@ -97,6 +147,9 @@ protected:
     }
 
     void TearDown() override {
+        if (HasFailure()) {
+            printSearchedRoutes({c1, c2});
+        }
         delete router;
     }
 
@@ -124,13 +177,15 @@ protected:
     }
 
     // Checks that c1 ends and c2 starts at y = 515, and that they don't
-    // overlap there. If c1 isn't routed clear of c2, their vertical segments
-    // are 12 apart.
+    // overlap there. If c1 isn't routed clear of c2, they overlap before
+    // nudging, which puts their vertical segments 12 apart.
     void expectSeparated() {
         const std::vector<Point>& r1 = c1->displayRoute().ps;
         const std::vector<Point>& r2 = c2->displayRoute().ps;
         EXPECT_EQ(sharedLength(c1, c2), 0);
         if (routedClear()) {
+            EXPECT_LE(searchedEndOverlap(c1, c2), 0)
+                    << "The search didn't route c1 clear of c2.";
             ASSERT_EQ(r1.size(), 6u) << routeToString(c1->displayRoute());
             ASSERT_EQ(r2.size(), 4u) << routeToString(c2->displayRoute());
             EXPECT_NEAR(r1[4].y, y(515), 0.001);
@@ -141,6 +196,9 @@ protected:
             EXPECT_FALSE(router->existsOrthogonalFixedSegmentOverlap());
             return;
         }
+        EXPECT_GT(searchedEndOverlap(c1, c2), 0)
+                << "The search routed c1 clear of c2, so the scene doesn't "
+                   "test nudging.";
         ASSERT_EQ(r1.size(), 4u) << routeToString(c1->displayRoute());
         ASSERT_EQ(r2.size(), 4u) << routeToString(c2->displayRoute());
         EXPECT_NEAR(r1[2].y, y(515), 0.001);
@@ -260,7 +318,25 @@ protected:
     }
 
     void TearDown() override {
+        if (HasFailure()) {
+            printSearchedRoutes(conns);
+        }
         delete router;
+    }
+
+    // Checks the input of nudging: an end segment of `a` and one of `b`
+    // overlap, and lead to their end points in opposite directions.
+    static void expectOverlapBeforeNudging(ConnRef *a, ConnRef *b) {
+        EXPECT_GT(searchedEndOverlap(a, b), 0)
+                << "The search found routes whose end segments don't overlap, "
+                   "so the scene doesn't test nudging.";
+    }
+
+    // As expectOverlapBeforeNudging(), for end segments that only touch.
+    static void expectTouchBeforeNudging(ConnRef *a, ConnRef *b) {
+        EXPECT_EQ(searchedEndOverlap(a, b), 0)
+                << "The search found routes whose end segments don't just "
+                   "touch, so the scene doesn't test nudging of such segments.";
     }
 
     Point at(double x, double y) const {
@@ -316,12 +392,6 @@ protected:
     // `note` are those of the drawing.
     void route(const std::string& note) {
         router->processTransaction();
-        std::vector<SvgLabel> labels;
-        for (size_t i = 0; i < conns.size(); ++i) {
-            const std::string name = "c" + std::to_string(i + 1);
-            labels.push_back({conns[i]->displayRoute().ps.front(), name + " from"});
-            labels.push_back({conns[i]->displayRoute().ps.back(), name + " to"});
-        }
         // "OrthogonalNudging/<suite>" and "<test>/<case>".
         const ::testing::TestInfo *info =
                 ::testing::UnitTest::GetInstance()->current_test_info();
@@ -332,7 +402,7 @@ protected:
                         test.substr(0, test.find('/')) + "_" + GetParam().name,
                 (GetParam().swapped ? "x and y are swapped: read left as up, "
                                       "right as down, and x as y.\n" : "") + note,
-                labels);
+                connEndLabels(conns));
     }
 
     Router *router = nullptr;
@@ -349,6 +419,7 @@ TEST_P(CollinearFixedFreeEnds, OrderDoesNotReverseAnEnd) {
     ConnRef *c2 = connect(20, 220, ConnDirUp, 300, 200, ConnDirUp);
     route("Expected: c1 and c2 leave their starts towards each other; they "
           "overlap between the starts only.");
+    expectOverlapBeforeNudging(c1, c2);
 
     EXPECT_EQ(sourceSide(c1), dir(ConnDirDown));
     EXPECT_EQ(sourceSide(c2), dir(ConnDirUp));
@@ -368,6 +439,7 @@ TEST_P(CollinearFixedFreeEnds, SeparatedSegmentsKeepTheirEnds) {
     ConnRef *c3 = connect(120, 120, ConnDirLeft, 240, 100, ConnDirLeft);
     route("Expected: c2 and c3 share no segment; c3 leaves its start to the "
           "left, by a segment 1.2 long.");
+    expectOverlapBeforeNudging(c2, c3);
 
     EXPECT_EQ(sharedLength(c2, c3), 0);
     EXPECT_EQ(sourceSide(c2), dir(ConnDirRight));
@@ -391,6 +463,8 @@ TEST_P(CollinearFixedFreeEnds, UnreachableOrderDoesNotAffectOtherPairs) {
     route("Expected: c2 and c3 share no segment; c1 and c4 overlap at y = 0, "
           "from x = 100 to 120; c2, c3 and c4 leave both ends horizontally "
           "(vertically if swapped).");
+    expectOverlapBeforeNudging(c2, c3);
+    expectOverlapBeforeNudging(c1, c4);
 
     EXPECT_EQ(sharedLength(c2, c3), 0);
     EXPECT_NEAR(middleX(c3) - middleX(c2), 12, 0.001);
@@ -413,6 +487,7 @@ TEST_P(CollinearFixedFreeEnds, BothEndsLimitTheOrder) {
     ConnRef *c3 = connect(30, 180, ConnDirLeft, 60, 60, ConnDirRight);
     connect(40, 40, ConnDirDown, 80, 180, ConnDirDown);
     route("Expected: c1 and c3 share no segment: c3 turns 12 left of c1.");
+    expectOverlapBeforeNudging(c1, c3);
 
     EXPECT_EQ(sharedLength(c1, c3), 0);
     EXPECT_NEAR(middleX(c3), 148, 0.001);
@@ -421,6 +496,7 @@ TEST_P(CollinearFixedFreeEnds, BothEndsLimitTheOrder) {
 // Without nudgeSharedPathsWithCommonEndPoint, connectors that share a path to
 // a common end point are kept together, but not segments that only touch and
 // need an order: c1 and c3 are separated at y = 220.
+// With x and y swapped, nudging separates them without a required order too.
 TEST_P(CollinearFixedFreeEnds, SegmentsThatOnlyTouchAreNotKeptTogether) {
     router->setRoutingOption(nudgeSharedPathsWithCommonEndPoint, false);
     router->setRoutingParameter(shapeBufferDistance, 8);
@@ -431,6 +507,12 @@ TEST_P(CollinearFixedFreeEnds, SegmentsThatOnlyTouchAreNotKeptTogether) {
     ConnRef *c3 = connect(220, 220, ConnDirLeft, 40, 240, ConnDirLeft);
     connect(240, 20, ConnDirLeft, 20, 120, ConnDirDown);
     route("Expected: at y = 220, c1 turns 20 left of c3; they share no segment.");
+    // The end segments overlap; with x and y swapped, they only touch.
+    if (GetParam().swapped) {
+        expectTouchBeforeNudging(c1, c3);
+    } else {
+        expectOverlapBeforeNudging(c1, c3);
+    }
 
     EXPECT_EQ(sharedLength(c1, c3), 0);
     EXPECT_NEAR(middleX(c3) - middleX(c1), 20, 0.001);
@@ -463,6 +545,7 @@ TEST_P(CollinearFixedFreeEndsAsDrawn, SegmentsInOrderKeepTheirEnds) {
     ConnRef *c2 = connect(80, 160, ConnDirUp, 40, 60, ConnDirAll);
     route("Expected: c1 arrives at its end from the left, by a segment 2 long; "
           "c1 and c2 share no segment.");
+    expectTouchBeforeNudging(c1, c2);
 
     EXPECT_EQ(sourceSide(c1), ConnDirLeft);
     EXPECT_EQ(targetSide(c1), ConnDirLeft);
@@ -484,6 +567,8 @@ TEST_P(CollinearFixedFreeEndsAsDrawn, SeveralSegmentsMove) {
     ConnRef *c4 = connect(200, 80, ConnDirLeft, 220, 180, ConnDirRight);
     route("Expected: at y = 80, c4 shares no segment with c2 or c3, and turns "
           "off right of both.");
+    expectOverlapBeforeNudging(c4, c2);
+    expectTouchBeforeNudging(c4, c3);
 
     EXPECT_EQ(sharedLength(c4, c2), 0);
     EXPECT_EQ(sharedLength(c4, c3), 0);
@@ -493,6 +578,8 @@ TEST_P(CollinearFixedFreeEndsAsDrawn, SeveralSegmentsMove) {
 
 // Segments whose channels don't meet can't change places, so they have no
 // required order that could fail and keep c2 and c4 from theirs, at x = 220.
+// Only the case with the unifying step fails if such segments get an order: the
+// search gives routes in which c2 and c4 are apart.
 TEST_P(CollinearFixedFreeEndsAsDrawn, SegmentsInSeparateChannelsHaveNoOrder) {
     router->setRoutingParameter(shapeBufferDistance, 8);
     router->setRoutingParameter(idealNudgingDistance, 20);
@@ -537,6 +624,7 @@ TEST_P(CollinearFixedFreeEndsAsDrawn, SeparationShrinksToFit) {
     ConnRef *c2 = connect(180, 120, ConnDirUp, 220, 160, ConnDirRight);
     route("Expected: c1 leaves its start downwards and c2 upwards; they turn "
           "at y = 102 and 118 and share no segment.");
+    expectOverlapBeforeNudging(c1, c2);
 
     EXPECT_EQ(sourceSide(c1), ConnDirDown);
     EXPECT_EQ(sourceSide(c2), ConnDirUp);
@@ -555,6 +643,7 @@ TEST_P(CollinearFixedFreeEndsAsDrawn, RegionIsNudgedWithoutTheOrderIfItDoesNotFi
     ConnRef *c3 = connect(0, 140, ConnDirRight, 140, 120, ConnDirUp);
     route("Expected: c3 crosses the top at y = 20, 20 above c1's start; c1 and "
           "c3 overlap at x = 140, from y = 100 to 120, and nowhere else.");
+    expectOverlapBeforeNudging(c1, c3);
 
     EXPECT_NEAR(drawnPoint(c3, 1).y, 20, 0.001);
     EXPECT_NEAR(drawnPoint(c3, 2).y, 20, 0.001);
@@ -572,6 +661,7 @@ TEST_P(CollinearFixedFreeEndsAsDrawn, NoOrderWithoutNudgingDistance) {
     ConnRef *c2 = connect(120, 60, ConnDirUp, 0, 140, ConnDirAll);
     route("Expected: c1 leaves its start downwards and c2 upwards; they "
           "overlap at x = 120, from y = 20 to 60.");
+    expectOverlapBeforeNudging(c1, c2);
 
     EXPECT_EQ(sourceSide(c1), ConnDirDown);
     EXPECT_EQ(sourceSide(c2), ConnDirUp);
@@ -590,6 +680,7 @@ TEST_P(CollinearFixedFreeEndsAsDrawn, OrderByPositionIsRestored) {
     connect(0, 120, ConnDirDown, 220, 220, ConnDirLeft);
     ConnRef *c5 = connect(240, 240, ConnDirLeft, 80, 40, ConnDirUp);
     route("Expected: c5 runs at y = 16, 4 above c3's last segment.");
+    expectTouchBeforeNudging(c3, c5);
 
     EXPECT_NEAR(drawnPoint(c3, 1).y, 20, 0.001);
     EXPECT_NEAR(drawnPoint(c5, 1).y, 16, 0.001);
@@ -608,6 +699,7 @@ TEST_P(CollinearFixedFreeEndsAsDrawn, SeparationShrinksNextToFixedSegment) {
     ConnRef *c2 = connect(160, 140, ConnDirDown, 180, 100, ConnDirLeft);
     route("Expected: c1 and c2 share no segment at y = 100; c1 leaves its "
           "start to the right.");
+    expectOverlapBeforeNudging(c1, c2);
 
     EXPECT_EQ(sourceSide(c1), ConnDirRight);
     EXPECT_NEAR(drawnPoint(c1, 1).x, 142, 0.001);
@@ -620,11 +712,13 @@ TEST_P(CollinearFixedFreeEndsAsDrawn, SeparationShrinksNextToFixedSegment) {
 TEST_P(CollinearFixedFreeEndsAsDrawn, TooLittleRoomDoesNotAffectOtherPairs) {
     router->setRoutingParameter(idealNudgingDistance, 12);
     router->setRoutingParameter(portDirectionPenalty, 300);
-    connect(140, 60, ConnDirDown, 160, 20, ConnDirAll);
+    ConnRef *c1 = connect(140, 60, ConnDirDown, 160, 20, ConnDirAll);
     ConnRef *c2 = connect(140, 63, ConnDirUp, 140, 200, ConnDirDown);
     ConnRef *c3 = connect(140, 40, ConnDirDown, 100, 20, ConnDirDown);
     route("Expected: c2 and c3 share no segment at x = 140; c2 leaves its start "
           "upwards and c3 downwards.");
+    expectOverlapBeforeNudging(c1, c2);
+    expectOverlapBeforeNudging(c2, c3);
 
     EXPECT_EQ(sourceSide(c2), ConnDirUp);
     EXPECT_EQ(sourceSide(c3), ConnDirDown);
@@ -638,10 +732,11 @@ TEST_P(CollinearFixedFreeEndsAsDrawn, SegmentsKeptTogetherHaveNoOrder) {
     router->setRoutingOption(nudgeSharedPathsWithCommonEndPoint, false);
     router->setRoutingParameter(idealNudgingDistance, 12);
     router->setRoutingParameter(portDirectionPenalty, 300);
-    connect(140, 180, ConnDirDown, 220, 240, ConnDirLeft);
+    ConnRef *c1 = connect(140, 180, ConnDirDown, 220, 240, ConnDirLeft);
     connect(240, 120, ConnDirAll, 220, 160, ConnDirRight);
     ConnRef *c3 = connect(220, 180, ConnDirUp, 120, 240, ConnDirRight);
     route("Expected: c3 leaves its start upwards, and passes right of it.");
+    expectOverlapBeforeNudging(c1, c3);
 
     EXPECT_EQ(sourceSide(c3), ConnDirUp);
     EXPECT_NEAR(drawnPoint(c3, 2).x, 240, 0.001);

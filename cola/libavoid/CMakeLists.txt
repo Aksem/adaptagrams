@@ -202,6 +202,7 @@ if (BUILD_TESTING)
         orthogonal/hierarchical
         orthogonal/nudging
         orthogonal/collinearFixedSegments
+        orthogonal/nudgingGivenRoutes
         orthogonal/nudgingRoutePairs
         orthogonal/oneSidedChannels
         orthogonal/unsatisfiedRanges

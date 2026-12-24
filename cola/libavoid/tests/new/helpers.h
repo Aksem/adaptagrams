@@ -161,6 +161,10 @@ struct SvgLabel {
     std::string text;
 };
 
+// Labels at both ends of the displayed route of each connector: "c1 from" and
+// "c1 to" for the first of `conns`, "c2 from" and "c2 to" for the second, ...
+std::vector<SvgLabel> connEndLabels(const std::vector<ConnRef *>& conns);
+
 // Writes the diagram of `router` to `path` + ".svg", as
 // Router::outputDiagramSVG(path, markers) does, and adds what a reader
 // needs to check the picture without reading the test (in the layers
