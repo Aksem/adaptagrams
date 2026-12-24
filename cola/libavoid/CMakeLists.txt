@@ -201,6 +201,7 @@ if (BUILD_TESTING)
         mixedConnTypes
         orthogonal/hierarchical
         orthogonal/nudging
+        orthogonal/collinearFixedSegments
         orthogonal/nudgingRoutePairs
         orthogonal/oneSidedChannels
         orthogonal/unsatisfiedRanges
