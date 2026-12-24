@@ -643,8 +643,9 @@ class NudgingShiftSegment : public ShiftSegment
         bool endsInShape;
         bool singleConnectedSegment;
         std::vector<Point> checkpoints;
-        // Used by takeRegion(): the number of segments of the region that
-        // this one was compared with.
+        // While a region is gathered: how many of its members, in the order
+        // they joined, this segment was already compared with.  Has no
+        // meaning otherwise.
         size_t comparedMembers;
     private:
         bool sBend;
