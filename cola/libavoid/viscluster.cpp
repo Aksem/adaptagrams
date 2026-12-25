@@ -23,9 +23,12 @@
 */
 
 #include <cstdlib>
+#include <utility>
+#include <vector>
 
 #include "libavoid/viscluster.h"
 #include "libavoid/router.h"
+#include "libavoid/obstacle.h"
 #include "libavoid/assertions.h"
 #include "libavoid/debug.h"
 
@@ -84,6 +87,53 @@ void ClusterRef::setNewPoly(const Polygon& poly)
 {
     m_polygon = ReferencingPolygon(poly, m_router);
     m_rectangular_polygon = m_polygon.boundingRectPolygon();
+}
+
+
+void ClusterRef::dropPointsOf(const Obstacle *obstacle)
+{
+    // The cluster refers to a point of an obstacle by the address of the
+    // obstacle's polygon (ReferencingPolygon::psRef).  Points copied at
+    // construction have a null address, so they never match.
+    const Polygon *freed = &obstacle->polygon();
+    std::vector<std::pair<const Polygon *, unsigned short> >& refs =
+            m_polygon.psRef;
+    std::vector<Point>& points = m_polygon.psPoints;
+    size_t kept = 0;
+    for (size_t i = 0; i < refs.size(); ++i)
+    {
+        if (refs[i].first != freed)
+        {
+            refs[kept] = refs[i];
+            points[kept] = points[i];
+            ++kept;
+        }
+    }
+    if (kept == refs.size())
+    {
+        return;
+    }
+    refs.resize(kept);
+    points.resize(kept);
+
+    // cost() in makepath.cpp skips a boundary of 2 points or fewer.  It
+    // reads the polygon for polyline connectors and the rectangular
+    // boundary for orthogonal ones, and boundingRectPolygon() always gives
+    // 4 points, so the bounding box of fewer than 3 points would not be
+    // skipped: from 0 points, a box with its corners at +-DBL_MAX that
+    // orthogonal connectors would still read; from 1 point, 4 equal points
+    // that fail cost()'s assertion; from 2 points, a box that only
+    // orthogonal connectors avoid.  Emptying both boundaries makes every
+    // connector ignore the cluster alike.
+    if (kept < 3)
+    {
+        m_polygon.clear();
+        m_rectangular_polygon.clear();
+    }
+    else
+    {
+        m_rectangular_polygon = m_polygon.boundingRectPolygon();
+    }
 }
 
 

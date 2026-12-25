@@ -617,7 +617,12 @@ void Router::processActions(void)
 
         if (!isMove)
         {
-            // Free deleted obstacle.
+            // Free deleted obstacle.  Clusters may read points from it (see
+            // ClusterRef's constructor).
+            for (ClusterRef *cluster : clusterRefs)
+            {
+                cluster->dropPointsOf(obstacle);
+            }
             m_currently_calling_destructors = true;
             deletedObstacles.push_back(obstacle->id());
             delete obstacle;
@@ -2657,27 +2662,36 @@ void Router::outputInstanceToSVG(std::string instanceName)
     while (revClusterRefIt != clusterRefs.rend())
     {
         ClusterRef *cRef = *revClusterRefIt;
-        fprintf(fp, "<path id=\"cluster-%u\" style=\"stroke-width: 1px; "
-                "stroke: black; fill: green; opacity: 0.1;\" d=\"", 
-                cRef->id());
-        for (size_t i = 0; i < cRef->polygon().size(); ++i)
-        {
-            fprintf(fp, "%c %g %g ", ((i == 0) ? 'M' : 'L'), 
-                    cRef->polygon().at(i).x, cRef->polygon().at(i).y);
-        }
-        fprintf(fp, "Z\" />\n");
-
-        fprintf(fp, "<path id=\"cluster-%u-rect\" style=\"stroke-width: 1px; "
-                "stroke: black; fill: green; opacity: 0.1;\" d=\"", 
-                cRef->id());
-        for (size_t i = 0; i < cRef->rectangularPolygon().size(); ++i)
-        {
-            fprintf(fp, "%c %g %g ", ((i == 0) ? 'M' : 'L'), 
-                    cRef->rectangularPolygon().at(i).x, 
-                    cRef->rectangularPolygon().at(i).y);
-        }
-        fprintf(fp, "Z\" />\n");
         ++revClusterRefIt;
+        // An empty polygon (a cluster emptied when the router freed its
+        // shapes, or given no points) has nothing to draw, and a path of
+        // only "Z" isn't valid SVG.
+        if (!cRef->polygon().empty())
+        {
+            fprintf(fp, "<path id=\"cluster-%u\" style=\"stroke-width: 1px; "
+                    "stroke: black; fill: green; opacity: 0.1;\" d=\"", 
+                    cRef->id());
+            for (size_t i = 0; i < cRef->polygon().size(); ++i)
+            {
+                fprintf(fp, "%c %g %g ", ((i == 0) ? 'M' : 'L'), 
+                        cRef->polygon().at(i).x, cRef->polygon().at(i).y);
+            }
+            fprintf(fp, "Z\" />\n");
+        }
+
+        if (!cRef->rectangularPolygon().empty())
+        {
+            fprintf(fp, "<path id=\"cluster-%u-rect\" style=\"stroke-width: "
+                    "1px; stroke: black; fill: green; opacity: 0.1;\" d=\"", 
+                    cRef->id());
+            for (size_t i = 0; i < cRef->rectangularPolygon().size(); ++i)
+            {
+                fprintf(fp, "%c %g %g ", ((i == 0) ? 'M' : 'L'), 
+                        cRef->rectangularPolygon().at(i).x, 
+                        cRef->rectangularPolygon().at(i).y);
+            }
+            fprintf(fp, "Z\" />\n");
+        }
     }
     fprintf(fp, "</g>\n");
 

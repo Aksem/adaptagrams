@@ -82,6 +82,9 @@ std::string routeToString(const Polygon& route, int precision = 6);
 // True if both routes have the same points, within `epsilon`.
 bool routesEqual(const Polygon& a, const Polygon& b, double epsilon = 0.001);
 
+// "Orthogonal" for ConnType_Orthogonal, "PolyLine" otherwise.
+std::string connTypeName(ConnType type);
+
 // True if every segment of `route` is horizontal or vertical.
 bool isOrthogonalRoute(const Polygon& route);
 
