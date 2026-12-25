@@ -1486,7 +1486,9 @@ void AStarPathPrivate::search(ConnRef *lineRef, VertInf *src, VertInf *tar, Vert
                 // be zero.
                 //
                 // The length of this step is left out, because the estimate
-                // at bestNode already had it.  A bend at bestNode is left
+                // at bestNode already had the step to the nearest target.
+                // For a target farther away, the difference isn't counted.
+                // A bend at bestNode is left
                 // out too: only the estimates of earlier vertices have it.
                 node.g = bestNode->g;
                 if (router->isInCrossingPenaltyReroutingStage() &&

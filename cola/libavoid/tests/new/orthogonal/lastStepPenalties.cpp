@@ -78,8 +78,10 @@ protected:
     }
 };
 
-// If the last step isn't charged, the overlap stays whatever the penalty in
-// all cases but PinsReversed, where the routes part at an inner step of c1.
+// The search itself has to find routes that share nothing: nudging can separate
+// overlapping ones, as it can in step 2. If the last step isn't charged, the
+// search gives overlapping routes, whatever the penalty, in all cases but
+// PinsReversed, where the routes part at an inner step of c1.
 TEST_P(LevelEnds, DoNotShareTheLine) {
     const LevelEndsCase& c = GetParam();
     Router router(OrthogonalRouting);
@@ -128,6 +130,15 @@ TEST_P(LevelEnds, DoNotShareTheLine) {
         const Polygon& r2 = c2->displayRoute();
         EXPECT_EQ(sharedLength(c1, c2), 0)
                 << routeToString(r1) << "\n" << routeToString(r2);
+        const std::vector<Point>& s1 = c1->route().ps;
+        const std::vector<Point>& s2 = c2->route().ps;
+        for (size_t i = 1; i < s1.size(); ++i) {
+            for (size_t j = 1; j < s2.size(); ++j) {
+                EXPECT_LE(sharedLength(s1[i - 1], s1[i], s2[j - 1], s2[j]), 0)
+                        << "Before nudging: " << routeToString(c1->route())
+                        << "\n" << routeToString(c2->route());
+            }
+        }
         if (c.c1Checkpoint) {
             Point before;
             EXPECT_TRUE(routePointBefore(r1, at(200, 100), before))
@@ -159,7 +170,8 @@ INSTANTIATE_TEST_SUITE_P(LastStepPenalties, LevelEnds, ::testing::Values(
 
 namespace {
 
-// A connector from the right side of `from` to the left side of `to`.
+// A connector between two free points, with ConnDirRight requested at `from` and
+// ConnDirLeft at `to`. Its route can still leave or arrive on another side.
 ConnRef *connect(Router& router, const Point& from, const Point& to) {
     return new ConnRef(&router, ConnEnd(from, ConnDirRight),
             ConnEnd(to, ConnDirLeft));
@@ -195,7 +207,8 @@ TEST(LastStepPenalties, SmallPenaltyKeepsEquallyLongRoutesApart) {
             << routeToString(c1->displayRoute()) << "\n"
             << routeToString(c2->displayRoute());
     EXPECT_DOUBLE_EQ(routeLength(c1->displayRoute()), 300 + 200);
-    EXPECT_DOUBLE_EQ(routeLength(c2->displayRoute()), 280 + 140);
+    EXPECT_THAT(c2, IsEqualToRoute(std::vector<Point>{
+            Point(20, 160), Point(300, 160), Point(300, 20) }));
 }
 
 // crossingPenalty: c1 runs from (300, 140) to (20, 40), and c2 from (340, 20)
@@ -449,6 +462,8 @@ TEST(LastStepPenalties, PathToACommonJunctionIsShared) {
     router.setRoutingParameter(fixedSharedPathPenalty, 100);
     router.setRoutingOption(penaliseOrthogonalSharedPathsAtConnEnds, true);
     router.setRoutingOption(improveHyperedgeRoutesMovingJunctions, false);
+    router.setRoutingOption(
+            improveHyperedgeRoutesMovingAddingAndDeletingJunctions, false);
     JunctionRef *junction = new JunctionRef(&router, Point(400, 80));
     ConnRef *c1 = new ConnRef(&router, ConnEnd(Point(60, 140), ConnDirRight),
             ConnEnd(junction));

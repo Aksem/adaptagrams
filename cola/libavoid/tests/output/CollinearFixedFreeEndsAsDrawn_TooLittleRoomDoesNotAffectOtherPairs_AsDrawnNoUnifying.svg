@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" viewBox="48.6489 0.906667 150.684 241.742">
+<svg xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" viewBox="48.6489 0.906667 150.684 247.751">
 <g id="grid" inkscape:groupmode="layer" inkscape:label="TestGrid">
 <path id="grid-x-2" d="M 100 12 L 100 220" style="fill: none; stroke: #e0e0e0; stroke-width: 0.308148px;" />
 <path id="grid-x-3" d="M 150 12 L 150 220" style="fill: none; stroke: #e0e0e0; stroke-width: 0.308148px;" />
@@ -34,6 +34,7 @@
 <text id="note-label-5" x="100" y="20" text-anchor="middle" dominant-baseline="central" style="font-family: monospace; font-size: 4.62222px; fill: #1f5fbf; paint-order: stroke; stroke: white; stroke-width: 1.15556px;">c3 to</text>
 <text id="note-text-0" x="65.2889" y="224.622" dominant-baseline="hanging" style="font-family: monospace; font-size: 4.62222px; fill: black; white-space: pre;">Expected: c2 and c3 share no segment at x =</text>
 <text id="note-text-1" x="65.2889" y="230.631" dominant-baseline="hanging" style="font-family: monospace; font-size: 4.62222px; fill: black; white-space: pre;">140; c2 leaves its start upwards and c3</text>
-<text id="note-text-2" x="65.2889" y="236.64" dominant-baseline="hanging" style="font-family: monospace; font-size: 4.62222px; fill: black; white-space: pre;">downwards.</text>
+<text id="note-text-2" x="65.2889" y="236.64" dominant-baseline="hanging" style="font-family: monospace; font-size: 4.62222px; fill: black; white-space: pre;">downwards. c1 and c2 overlap at x = 140, over</text>
+<text id="note-text-3" x="65.2889" y="242.649" dominant-baseline="hanging" style="font-family: monospace; font-size: 4.62222px; fill: black; white-space: pre;">less than 3.</text>
 </g>
 </svg>

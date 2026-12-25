@@ -51,9 +51,10 @@ protected:
     }
 
     // Nudges connectors that have the given routes, and writes the SVG.
-    // Routes and `note` are in the coordinates of the drawing.
+    // Routes and `note` are in the coordinates of the drawing. With
+    // `firstIsFixed`, the first route is given with ConnRef::setFixedRoute().
     void nudge(const std::vector<std::vector<Point>>& routes,
-            const std::string& note) {
+            const std::string& note, bool firstIsFixed = false) {
         conns.assign(routes.size(), nullptr);
         for (size_t n = 0; n < routes.size(); ++n) {
             const size_t i = GetParam().reversedCreation ?
@@ -68,7 +69,11 @@ protected:
             for (const Point& p : routes[i]) {
                 given.ps.push_back(swap(p));
             }
-            conns[i]->set_route(given);
+            if (firstIsFixed && (i == 0)) {
+                conns[i]->setFixedRoute(given);
+            } else {
+                conns[i]->set_route(given);
+            }
         }
         improveOrthogonalRoutes(router);
 
@@ -150,8 +155,8 @@ TEST_P(NudgingGivenRoutes, OrderBeyondAnEndIsNotTaken) {
 
 // Where the order fits only with less than idealNudgingDistance between the
 // segments, the distance shrinks, in steps of a tenth of it, and each connector
-// keeps at least a tenth of it of its end segment. Between c2's start at x = 80 and c1's
-// end at x = 90 that leaves 7.6, so the segments are 7.2 apart.
+// keeps at least a tenth of it of its end segment. Between c2's start at x = 80
+// and c1's end at x = 90 that leaves 7.6, so the segments are 7.2 apart.
 TEST_P(NudgingGivenRoutes, SeparationShrinksToFit) {
     nudge({{{0, 0}, {80, 0}, {80, 100}, {90, 100}},
            {{80, 100}, {90, 100}, {90, 200}, {200, 200}}},
@@ -181,6 +186,55 @@ TEST_P(NudgingGivenRoutes, SeparationOfCBendsShrinksToFit) {
 
     EXPECT_EQ(nudged(0), "(100, 180) (102, 180) (102, 160) (60, 160)");
     EXPECT_EQ(nudged(1), "(120, 180) (118, 180) (118, 220) (160, 220)");
+}
+
+// Only the distances that push a segment beyond its limits shrink. c1 and c2
+// have to turn between their starts, 10 apart. c3, c4 and c5 overlap c2, so they
+// are nudged with it, but have room, so they stay 20 apart.
+TEST_P(NudgingGivenRoutes, SeparationOfOthersDoesNotShrink) {
+    router->setRoutingParameter(idealNudgingDistance, 20);
+    nudge({{{100, 180}, {160, 180}, {160, 160}, {60, 160}},
+           {{110, 180}, {60, 180}, {60, 300}, {500, 300}},
+           {{0, 200}, {60, 200}, {60, 290}, {400, 290}},
+           {{0, 210}, {60, 210}, {60, 280}, {400, 280}},
+           {{0, 220}, {60, 220}, {60, 270}, {400, 270}}},
+          "Expected: c1 and c2 share no segment; c3, c4 and c5 turn at "
+          "x = 180, 200 and 220.");
+
+    EXPECT_EQ(nudged(0), "(100, 180) (102, 180) (102, 160) (60, 160)");
+    EXPECT_EQ(nudged(1), "(110, 180) (108, 180) (108, 300) (500, 300)");
+    EXPECT_EQ(nudged(2), "(0, 200) (180, 200) (180, 290) (400, 290)");
+    EXPECT_EQ(nudged(3), "(0, 210) (200, 210) (200, 280) (400, 280)");
+    EXPECT_EQ(nudged(4), "(0, 220) (220, 220) (220, 270) (400, 270)");
+}
+
+// All distances that push a segment beyond its limits shrink, also those that
+// push it through another one: c3's vertical segment, fixed at x = 50, pushes
+// c2's, which pushes c1's towards c1's end at x = 30.
+TEST_P(NudgingGivenRoutes, SeparationShrinksThroughOtherSegments) {
+    router->setRoutingParameter(idealNudgingDistance, 20);
+    nudge({{{0, 0}, {110, 0}, {110, 60}, {30, 60}},
+           {{110, 140}, {0, 140}, {0, 60}, {60, 60}},
+           {{50, 60}, {50, 100}, {40, 100}}},
+          "Expected: the vertical segments of c1, c2 and c3 are 8 apart, at "
+          "x = 34, 42 and 50; c1 and c2 share no segment.");
+
+    EXPECT_EQ(nudged(0), "(0, 0) (34, 0) (34, 60) (30, 60)");
+    EXPECT_EQ(nudged(1), "(110, 140) (42, 140) (42, 60) (60, 60)");
+    EXPECT_EQ(nudged(2), "(50, 60) (50, 100) (40, 100)");
+}
+
+// A fixed route isn't changed to separate end segments: c1 keeps its route, and
+// the overlap with c2 stays, from x = 100 to 120.
+TEST_P(NudgingGivenRoutes, FixedRouteHasNoOrder) {
+    router->setRoutingParameter(idealNudgingDistance, 20);
+    nudge({{{100, 180}, {160, 180}, {160, 160}, {60, 160}},
+           {{120, 180}, {60, 180}, {60, 220}, {160, 220}}},
+          "Expected: c1, whose route is fixed, turns at x = 160. c1 and c2 "
+          "overlap at y = 180, from x = 100 to 120.", true);
+
+    EXPECT_EQ(nudged(0), "(100, 180) (160, 180) (160, 160) (60, 160)");
+    EXPECT_EQ(nudged(1), "(120, 180) (60, 180) (60, 220) (160, 220)");
 }
 
 // When the orders of a region fit one by one but not together, its segments

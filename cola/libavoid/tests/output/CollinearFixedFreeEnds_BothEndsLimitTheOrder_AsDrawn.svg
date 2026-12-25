@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" viewBox="11.6178 2.61333 176.382 194.382">
+<svg xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" viewBox="11.6178 2.61333 176.382 199.467">
 <g id="grid" inkscape:groupmode="layer" inkscape:label="TestGrid">
 <path id="grid-x-1" d="M 50 12 L 50 188" style="fill: none; stroke: #e0e0e0; stroke-width: 0.260741px;" />
 <path id="grid-x-2" d="M 100 12 L 100 188" style="fill: none; stroke: #e0e0e0; stroke-width: 0.260741px;" />
@@ -35,6 +35,7 @@
 <text id="note-label-5" x="60" y="60" text-anchor="middle" dominant-baseline="central" style="font-family: monospace; font-size: 3.91111px; fill: #1f5fbf; paint-order: stroke; stroke: white; stroke-width: 0.977778px;">c3 to</text>
 <text id="note-label-6" x="40" y="40" text-anchor="middle" dominant-baseline="central" style="font-family: monospace; font-size: 3.91111px; fill: #1f5fbf; paint-order: stroke; stroke: white; stroke-width: 0.977778px;">c4 from</text>
 <text id="note-label-7" x="80" y="180" text-anchor="middle" dominant-baseline="central" style="font-family: monospace; font-size: 3.91111px; fill: #1f5fbf; paint-order: stroke; stroke: white; stroke-width: 0.977778px;">c4 to</text>
-<text id="note-text-0" x="25.6978" y="191.911" dominant-baseline="hanging" style="font-family: monospace; font-size: 3.91111px; fill: black; white-space: pre;">Expected: c1 and c3 share no segment: c3 turns 12 left of c1.</text>
+<text id="note-text-0" x="25.6978" y="191.911" dominant-baseline="hanging" style="font-family: monospace; font-size: 3.91111px; fill: black; white-space: pre;">Expected: c1 and c3 share no segment: c3 turns 12 left of c1. c3</text>
+<text id="note-text-1" x="25.6978" y="196.996" dominant-baseline="hanging" style="font-family: monospace; font-size: 3.91111px; fill: black; white-space: pre;">and c4 overlap at y = 180, over a length of 40.</text>
 </g>
 </svg>

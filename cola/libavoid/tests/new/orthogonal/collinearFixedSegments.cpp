@@ -12,7 +12,7 @@
 /*
  * The first and last segments of a connector are fixed during nudging (unless
  * nudgeOrthogonalSegmentsConnectedToShapes is set). When such segments of two
- * connectors lie on one line, e.g. for ports at the same height, they overlap
+ * connectors lie on one line, e.g. for ports at the same height, they can overlap
  * unless the segments they lead to are nudged into the right order:
  *
  *    X---+                 X-------+
@@ -309,6 +309,8 @@ protected:
     void SetUp() override {
         router = new Router(OrthogonalRouting);
         router->setRoutingParameter(shapeBufferDistance, 0);
+        router->setRoutingParameter(segmentPenalty, 10);
+        router->setRoutingParameter(crossingPenalty, 0);
         router->setRoutingParameter(fixedSharedPathPenalty, 0);
         router->setRoutingParameter(portDirectionPenalty, 0);
         router->setRoutingOption(performUnifyingNudgingPreprocessingStep, GetParam().unifying);
@@ -478,24 +480,29 @@ TEST_P(CollinearFixedFreeEnds, UnreachableOrderDoesNotAffectOtherPairs) {
 }
 
 // The same holds when the end that keeps a pair from its order isn't the one
-// on the common line. c1 and c3 can be separated at y = 180.
+// on the common line. At y = 180, c3 and c4 stay on top of each other: c3 would
+// have to turn left of c4, but its other end, at x = 60, is to the right. c1
+// and c3 can be separated there.
 TEST_P(CollinearFixedFreeEnds, BothEndsLimitTheOrder) {
     router->setRoutingParameter(idealNudgingDistance, 12);
     router->setRoutingParameter(portDirectionPenalty, 300);
     ConnRef *c1 = connect(160, 120, ConnDirDown, 180, 180, ConnDirUp);
     connect(120, 20, ConnDirRight, 160, 40, ConnDirUp);
     ConnRef *c3 = connect(30, 180, ConnDirLeft, 60, 60, ConnDirRight);
-    connect(40, 40, ConnDirDown, 80, 180, ConnDirDown);
-    route("Expected: c1 and c3 share no segment: c3 turns 12 left of c1.");
+    ConnRef *c4 = connect(40, 40, ConnDirDown, 80, 180, ConnDirDown);
+    route("Expected: c1 and c3 share no segment: c3 turns 12 left of c1. c3 and "
+          "c4 overlap at y = 180, over a length of 40.");
     expectOverlapBeforeNudging(c1, c3);
+    expectOverlapBeforeNudging(c3, c4);
 
     EXPECT_EQ(sharedLength(c1, c3), 0);
     EXPECT_NEAR(middleX(c3), 148, 0.001);
+    EXPECT_NEAR(sharedLength(c3, c4), 40, 0.001);
 }
 
-// Without nudgeSharedPathsWithCommonEndPoint, connectors that share a path to
-// a common end point are kept together, but not segments that only touch and
-// need an order: c1 and c3 are separated at y = 220.
+// Without nudgeSharedPathsWithCommonEndPoint, two connectors whose shared path
+// stops at the end of one of them are kept together, but not segments that only
+// touch and need an order: c1 and c3 are separated at y = 220.
 // With x and y swapped, nudging separates them without a required order too.
 TEST_P(CollinearFixedFreeEnds, SegmentsThatOnlyTouchAreNotKeptTogether) {
     router->setRoutingOption(nudgeSharedPathsWithCommonEndPoint, false);
@@ -530,8 +537,8 @@ INSTANTIATE_TEST_SUITE_P(
         return info.param.name;
     });
 
-// As CollinearFixedFreeEnds, without the case that swaps x and y: these scenes
-// then get other routes, which don't show what the test checks.
+// As CollinearFixedFreeEnds, without the case that swaps x and y: most of these
+// scenes then get other routes, which don't show what the test checks.
 using CollinearFixedFreeEndsAsDrawn = CollinearFixedFreeEnds;
 
 // Connectors keep their end segments also where the segments are in the
@@ -590,6 +597,7 @@ TEST_P(CollinearFixedFreeEndsAsDrawn, SegmentsInSeparateChannelsHaveNoOrder) {
     connect(80, 100, ConnDirLeft, 220, 40, ConnDirUp);
     ConnRef *c4 = connect(140, 240, ConnDirUp, 220, 120, ConnDirRight);
     route("Expected: c2 and c4 share no segment at x = 220.");
+    EXPECT_LT(searchedEndOverlap(c2, c4), 0);
 
     EXPECT_EQ(sharedLength(c2, c4), 0);
 }
@@ -716,18 +724,22 @@ TEST_P(CollinearFixedFreeEndsAsDrawn, TooLittleRoomDoesNotAffectOtherPairs) {
     ConnRef *c2 = connect(140, 63, ConnDirUp, 140, 200, ConnDirDown);
     ConnRef *c3 = connect(140, 40, ConnDirDown, 100, 20, ConnDirDown);
     route("Expected: c2 and c3 share no segment at x = 140; c2 leaves its start "
-          "upwards and c3 downwards.");
+          "upwards and c3 downwards. c1 and c2 overlap at x = 140, over less "
+          "than 3.");
     expectOverlapBeforeNudging(c1, c2);
     expectOverlapBeforeNudging(c2, c3);
 
     EXPECT_EQ(sourceSide(c2), ConnDirUp);
     EXPECT_EQ(sourceSide(c3), ConnDirDown);
     EXPECT_EQ(sharedLength(c2, c3), 0);
+    EXPECT_GT(sharedLength(c1, c2), 0);
+    EXPECT_LT(sharedLength(c1, c2), 3);
 }
 
-// Without nudgeSharedPathsWithCommonEndPoint, segments on a shared path to a
-// common end point stay together, so they aren't reordered for their fixed
-// segments either: c3 leaves its start upwards.
+// Without nudgeSharedPathsWithCommonEndPoint, two connectors whose shared path
+// stops at the end of one of them are kept together, so their segments aren't
+// reordered for the fixed ones: c3, which passes through c1's end, leaves its
+// start upwards.
 TEST_P(CollinearFixedFreeEndsAsDrawn, SegmentsKeptTogetherHaveNoOrder) {
     router->setRoutingOption(nudgeSharedPathsWithCommonEndPoint, false);
     router->setRoutingParameter(idealNudgingDistance, 12);

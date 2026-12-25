@@ -350,7 +350,7 @@ class NudgingShiftSegment : public ShiftSegment
         // Two segments of different connectors can each adjoin a fixed first
         // or last segment where both of these lie on the same line, e.g.,
         // for ports at the same height.  The fixed segments can't be nudged
-        // apart, so they overlap unless these segments are ordered so that
+        // apart, so they can overlap unless these segments are ordered so that
         // the fixed segments head away from each other:
         //
         //    X---+                 X-------+
@@ -367,6 +367,10 @@ class NudgingShiftSegment : public ShiftSegment
         // separation that nudging uses between them.  There is none
         // either if their channels don't meet: the segments can't change
         // places then, and separating them would only move them for nothing.
+        // Nor is there one if either connector has a fixed route, which must
+        // stay as it was given.
+        // If the two ends of the segments need opposite orders, the low end
+        // decides.
         int orderForCollinearFixedNeighbours(
                 const NudgingShiftSegment *rhs) const
         {
@@ -399,6 +403,14 @@ class NudgingShiftSegment : public ShiftSegment
                     {
                         continue;
                     }
+                    // Checked here and not at the start of the function, because
+                    // few pairs get this far, and the calls for every pair take
+                    // measurable time.
+                    if (connRef->hasFixedRoute() ||
+                            rhs->connRef->hasFixedRoute())
+                    {
+                        return 0;
+                    }
                     // The segment whose fixed segment heads towards lower
                     // positions has to be placed first, if there is room for
                     // it.
@@ -415,8 +427,9 @@ class NudgingShiftSegment : public ShiftSegment
             }
             return 0;
         }
-        // Returns whether the solver placed this segment within the limits
-        // that limitsKeepingFixedNeighbours() gives.
+        // Returns whether the solution in variable is within the limits that
+        // limitsKeepingFixedNeighbours() gives.  Always true for a fixed
+        // segment, which isn't moved to its solution.
         bool solvedWithinLimits(void) const
         {
             double minLimit, maxLimit;
@@ -643,9 +656,9 @@ class NudgingShiftSegment : public ShiftSegment
         bool endsInShape;
         bool singleConnectedSegment;
         std::vector<Point> checkpoints;
-        // While a region is gathered: how many of its members, in the order
-        // they joined, this segment was already compared with.  Has no
-        // meaning otherwise.
+        // In takeRegion(), once a second segment joins the region: this
+        // segment doesn't have to be compared again with the members before
+        // this index, in the order they joined.  Has no meaning otherwise.
         size_t comparedMembers;
     private:
         bool sBend;
@@ -2853,7 +2866,8 @@ static bool orderForCollinearFixedSegments(ShiftSegmentList& segments,
 
 
 // Moves the first of the segments, and all that have to be nudged together
-// with it, from segments to region, which is cleared first.  Two segments are
+// with it, from segments to region, which is cleared first.  There must be at
+// least one segment in segments.  Two segments are
 // nudged together if they overlap or, with joinCollinearFixed, if they have a
 // required order (see
 // NudgingShiftSegment::orderForCollinearFixedNeighbours()), and so are all
@@ -2864,7 +2878,9 @@ static void takeRegion(ShiftSegmentList& segments, ShiftSegmentList& region,
     const auto nudgedTogether = [=](const NudgingShiftSegment *segment,
             const NudgingShiftSegment *member)
     {
-        return segment->overlapsWith(member, dimension) ||
+        // Named with its class, so that it isn't a virtual call: this runs for
+        // most pairs of segments, and is slower if it isn't inlined.
+        return segment->NudgingShiftSegment::overlapsWith(member, dimension) ||
                 (joinCollinearFixed &&
                  (segment->orderForCollinearFixedNeighbours(member) != 0));
     };
@@ -2922,6 +2938,56 @@ static void takeRegion(ShiftSegmentList& segments, ShiftSegmentList& region,
             ++curr;
         }
     }
+}
+
+
+// Sets the gap to sepDist in those of gapConstraints that push a segment of
+// region beyond its limits (see NudgingShiftSegment::solvedWithinLimits()),
+// directly or through other segments.  Reducing the others too would move
+// segments closer together that have room.  The variables must hold the
+// solution for the current gaps, and sepDist must be smaller than these.
+// Returns whether there is any such constraint.
+static bool reduceGapsPushingBeyondLimits(const ShiftSegmentList& region,
+        const Constraints& gapConstraints, const double sepDist)
+{
+    std::set<const Variable *> pushed;
+    for (ShiftSegmentList::const_iterator curr = region.begin();
+            curr != region.end(); ++curr)
+    {
+        const NudgingShiftSegment *segment =
+                static_cast<const NudgingShiftSegment *> (*curr);
+        if (!segment->solvedWithinLimits())
+        {
+            pushed.insert(segment->variable);
+        }
+    }
+
+    bool reduced = false;
+    bool found = !pushed.empty();
+    while (found)
+    {
+        found = false;
+        for (Constraints::const_iterator curr = gapConstraints.begin();
+                curr != gapConstraints.end(); ++curr)
+        {
+            Constraint *constraint = *curr;
+            // Only a constraint without slack pushes.  One that is already
+            // reduced has a gap of sepDist.
+            const double slack = constraint->right->finalPosition -
+                    constraint->left->finalPosition - constraint->gap;
+            if ((constraint->gap > sepDist) && (slack < 0.0001) &&
+                    (pushed.count(constraint->left) ||
+                     pushed.count(constraint->right)))
+            {
+                pushed.insert(constraint->left);
+                pushed.insert(constraint->right);
+                constraint->gap = sepDist;
+                found = true;
+                reduced = true;
+            }
+        }
+    }
+    return reduced;
 }
 
 
@@ -3080,7 +3146,8 @@ private:
            bool justUnifying = false);
     // Moves the segments of currentRegion.  With justUnifying, aligns free
     // segments where possible, whatever their order.  Otherwise, nudges apart
-    // those that overlap, in the order of the list.  With
+    // those that overlap, in the order of the list, and centres s- and z-bends
+    // in their channels where the others leave room.  With
     // separateCollinearFixed (only without justUnifying), also separates
     // segments that have a required order (see
     // NudgingShiftSegment::orderForCollinearFixedNeighbours()), and keeps
@@ -3493,10 +3560,10 @@ bool ImproveOrthogonalRoutes::nudgeRegion(
         if (satisfied && separateCollinearFixed)
         {
             // The solution can still move a channel side that starts no
-            // range.  With a segment beyond its limits, a connector could
-            // leave its end point in the wrong direction or run through an
-            // obstacle, and putting the segment back within them could break
-            // the required order.
+            // range.  updatePositionsFromSolver() would put a segment back
+            // within its channel, which could break the required order, but
+            // not within the narrower limits, so a connector could leave its
+            // end point in the wrong direction.
             for (ShiftSegmentList::const_iterator curr = currentRegion.begin();
                     satisfied && (curr != currentRegion.end()); ++curr)
             {
@@ -3642,8 +3709,13 @@ bool ImproveOrthogonalRoutes::nudgeRegion(
                 {
                     // No range says which separations to reduce: a segment is
                     // beyond its limits without one, or the constraints in
-                    // the range have no gap.  Solving again would give the
-                    // same result, so reduce all.
+                    // the range have no gap.
+                    gapsReduced = reduceGapsPushingBeyondLimits(currentRegion,
+                            gapcs, sepDist);
+                }
+                if (separateCollinearFixed && !gapsReduced)
+                {
+                    // Solving again would give the same result, so reduce all.
                     for (Constraints::iterator cIt = gapcs.begin();
                             cIt != gapcs.end(); ++cIt)
                     {
