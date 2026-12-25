@@ -207,3 +207,64 @@ TEST(SegmentsBetweenFixedSegments, DISABLED_InnerSegmentsDontOverlap) {
             "output/SegmentsBetweenFixedSegments_InnerSegmentsDontOverlap");
     EXPECT_EQ(innerSegmentOverlaps(conns), "");
 }
+
+// ---- U-turns ---------------------------------------------------------------
+
+// Nudging moves a connector away from another one without laying two of its
+// own segments on top of each other. c1 leaves its start rightward along
+// y = 12 and turns round, because its end is further left. The search leads it
+// back along y = 16: on the shape's top side, then, left of the shape, on the
+// last segment of c2. Nudging has to separate c1's segment at y = 16 from c2,
+// and must keep it apart from c1's segment at y = 12. c1's two segments are
+// routed 4 apart, which is idealNudgingDistance, so the one that moves can't
+// keep the full distance from both y = 12 and y = 16.
+//
+// c2 starts above c1, so that c1's start isn't on the edge of the scene: the
+// router lets a connector leave a free end there in more directions than its
+// ConnEnd gives, and c1 would run straight to the left.
+//
+// Reproduces https://github.com/Aksem/adaptagrams/issues/153: c1's segment at
+// y = 16 is moved to y = 12. Disabled until it is fixed.
+TEST(UTurn, DISABLED_SidesAreNotNudgedTogether) {
+    Avoid::Router router(Avoid::OrthogonalRouting);
+    // The defaults.
+    router.setRoutingParameter(Avoid::idealNudgingDistance, 4);
+    router.setRoutingOption(Avoid::nudgeOrthogonalSegmentsConnectedToShapes,
+            false);
+    Avoid::Rectangle rect(Avoid::Point(28, 16), Avoid::Point(40, 32));
+    new Avoid::ShapeRef(&router, rect);
+    Avoid::ConnRef *c1 = new Avoid::ConnRef(&router,
+            Avoid::ConnEnd(Avoid::Point(28, 12), Avoid::ConnDirRight),
+            Avoid::ConnEnd(Avoid::Point(0, 28), Avoid::ConnDirLeft));
+    Avoid::ConnRef *c2 = new Avoid::ConnRef(&router,
+            Avoid::ConnEnd(Avoid::Point(20, 4), Avoid::ConnDirUp),
+            Avoid::ConnEnd(Avoid::Point(20, 16), Avoid::ConnDirLeft));
+    router.processTransaction();
+    writeDiagramSvg(&router, IMAGE_OUTPUT_PATH
+            "output/UTurn_SidesAreNotNudgedTogether",
+            "Expected: c1 leaves its start rightward at y = 12, turns round, "
+            "and runs back to the left between y = 13 and y = 15, on top of "
+            "neither its own first segment nor c2's last one (y = 16). It may "
+            "cross c2's vertical segment.",
+            { SvgLabel(Avoid::Point(28, 12), "c1"),
+              SvgLabel(Avoid::Point(20, 4), "c2") });
+
+    // The input of nudging.
+    ASSERT_EQ(routeToString(c1->route()), "(28, 12) (40, 12) (40, 16) "
+            "(28, 16) (20, 16) (0, 16) (0, 28)");
+    ASSERT_EQ(routeToString(c2->route()), "(20, 4) (0, 4) (0, 16) (20, 16)");
+
+    const std::vector<Avoid::Point>& drawn = c1->displayRoute().ps;
+    ASSERT_EQ(drawn.size(), 5u) << routeToString(c1->displayRoute());
+    EXPECT_NEAR(drawn[0].y, 12, 0.001);
+    EXPECT_EQ(sideOf(drawn[1], drawn[0]), Avoid::ConnDirRight)
+            << routeToString(c1->displayRoute());
+    EXPECT_EQ(sideOf(drawn[3], drawn[2]), Avoid::ConnDirLeft)
+            << routeToString(c1->displayRoute());
+    EXPECT_GE(drawn[3].y, 13) << routeToString(c1->displayRoute());
+    EXPECT_LE(drawn[3].y, 15) << routeToString(c1->displayRoute());
+    const std::vector<Avoid::Point>& drawn2 = c2->displayRoute().ps;
+    ASSERT_GE(drawn2.size(), 2u);
+    EXPECT_NEAR(drawn2[drawn2.size() - 2].y, 16, 0.001);
+    EXPECT_NEAR(drawn2.back().y, 16, 0.001);
+}
