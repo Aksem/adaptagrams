@@ -9,7 +9,7 @@
  * Nudging keeps each segment between the obstacles on either side of it, its
  * channel. A channel bounded on one side only has a solver variable for that
  * side alone. When the solver can't keep the segments in their channels, it
- * moves channel sides, and nudgeOrthogonalRoutes() looks at the moved sides
+ * moves channel sides, and nudgeRegion() looks at the moved sides
  * to decide which separations to reduce. The scenes below move such a lone
  * side. They are random scenes reduced to the shapes, pins and connectors
  * that still move it. See also nudgeSharedPaths.cpp, whose scene moves a

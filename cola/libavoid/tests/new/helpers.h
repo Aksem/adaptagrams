@@ -106,6 +106,17 @@ int properCrossings(const std::vector<ConnRef *>& conns);
 bool routePointBefore(const Polygon& route, const Point& p, Point& before);
 bool routePointAfter(const Polygon& route, const Point& p, Point& after);
 
+// The length of the stretch that the segments a-b and c-d share, if they lie
+// within `eps` of one horizontal or vertical line. Zero if they only touch,
+// negative if they lie on no such common line or have a gap between them.
+double sharedLength(const Point& a, const Point& b, const Point& c,
+        const Point& d, double eps = 1e-6);
+
+// The length that the displayed routes of `a` and `b` share, first and last
+// segments included: the sum over all pairs of their segments. Diagonal
+// segments aren't counted.
+double sharedLength(ConnRef *a, ConnRef *b, double eps = 1e-6);
+
 // The overlaps between segments of different connectors in `conns` where at
 // least one of the two is an inner segment (neither the first nor the last of
 // its route), one per line, e.g.
@@ -149,6 +160,10 @@ struct SvgLabel {
     Point at;
     std::string text;
 };
+
+// Labels at both ends of the displayed route of each connector: "c1 from" and
+// "c1 to" for the first of `conns`, "c2 from" and "c2 to" for the second, ...
+std::vector<SvgLabel> connEndLabels(const std::vector<ConnRef *>& conns);
 
 // Writes the diagram of `router` to `path` + ".svg", as
 // Router::outputDiagramSVG(path, markers) does, and adds what a reader

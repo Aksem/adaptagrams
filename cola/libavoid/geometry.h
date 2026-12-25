@@ -62,6 +62,13 @@ extern bool colinear(const Point& a, const Point& b, const Point& c,
         const double tolerance = 0.0);
 // To be used only when the points are known to be colinear.
 extern bool inBetween(const Point& a, const Point& b, const Point& c);
+// If this returns false, no segment of route has a point in common with the
+// segment a--b, not even one that pointOnLine(), with its default tolerance,
+// finds on both because of rounding.  It compares bounding boxes, so it can
+// return true for segments that are only near each other.  For coordinates up
+// to 1e11.
+extern bool segmentMayMeetRoute(const Point& a, const Point& b,
+        const Polygon& route);
 
 
 // Direction from vector.

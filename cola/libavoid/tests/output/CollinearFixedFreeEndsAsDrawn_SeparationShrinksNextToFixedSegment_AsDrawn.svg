@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" viewBox="-21.6356 19.4133 249.636 227.467">
+<g id="grid" inkscape:groupmode="layer" inkscape:label="TestGrid">
+<path id="grid-x-0" d="M 0 32 L 0 228" style="fill: none; stroke: #a0a0a0; stroke-width: 0.34963px;" />
+<path id="grid-x-1" d="M 50 32 L 50 228" style="fill: none; stroke: #e0e0e0; stroke-width: 0.34963px;" />
+<path id="grid-x-2" d="M 100 32 L 100 228" style="fill: none; stroke: #e0e0e0; stroke-width: 0.34963px;" />
+<path id="grid-x-3" d="M 150 32 L 150 228" style="fill: none; stroke: #e0e0e0; stroke-width: 0.34963px;" />
+<path id="grid-x-4" d="M 200 32 L 200 228" style="fill: none; stroke: #e0e0e0; stroke-width: 0.34963px;" />
+<path id="grid-y-1" d="M -8 50 L 228 50" style="fill: none; stroke: #e0e0e0; stroke-width: 0.34963px;" />
+<path id="grid-y-2" d="M -8 100 L 228 100" style="fill: none; stroke: #e0e0e0; stroke-width: 0.34963px;" />
+<path id="grid-y-3" d="M -8 150 L 228 150" style="fill: none; stroke: #e0e0e0; stroke-width: 0.34963px;" />
+<path id="grid-y-4" d="M -8 200 L 228 200" style="fill: none; stroke: #e0e0e0; stroke-width: 0.34963px;" />
+</g>
+
+<g inkscape:groupmode="layer" inkscape:label="ShapesRect">
+<rect id="rect-2" x="0" y="140" width="80" height="80" style="stroke-width: 1px; stroke: black; fill: grey; stroke-opacity: 0.5; fill-opacity: 0.4;" />
+<rect id="rect-1" x="180" y="40" width="40" height="40" style="stroke-width: 1px; stroke: black; fill: grey; stroke-opacity: 0.5; fill-opacity: 0.4;" />
+</g>
+<g inkscape:groupmode="layer" inkscape:label="DisplayConnectors">
+<path id="disp-4" d="M 160 140 L 160 220 L 160 220 L 160 100 L 180 100 " style="fill: none; stroke: black; stroke-width: 1px;" />
+<path id="disp-3" d="M 140 100 L 142 100 L 142 80 L 140 80 " style="fill: none; stroke: black; stroke-width: 1px;" />
+</g>
+<g id="notes" inkscape:groupmode="layer" inkscape:label="TestNotes">
+<text id="ruler-x-0" x="0" y="25.7067" text-anchor="middle" dominant-baseline="central" style="font-family: monospace; font-size: 4.19556px; fill: #707070;">0</text>
+<text id="ruler-x-1" x="50" y="25.7067" text-anchor="middle" dominant-baseline="central" style="font-family: monospace; font-size: 4.19556px; fill: #707070;">50</text>
+<text id="ruler-x-2" x="100" y="25.7067" text-anchor="middle" dominant-baseline="central" style="font-family: monospace; font-size: 4.19556px; fill: #707070;">100</text>
+<text id="ruler-x-3" x="150" y="25.7067" text-anchor="middle" dominant-baseline="central" style="font-family: monospace; font-size: 4.19556px; fill: #707070;">150</text>
+<text id="ruler-x-4" x="200" y="25.7067" text-anchor="middle" dominant-baseline="central" style="font-family: monospace; font-size: 4.19556px; fill: #707070;">200</text>
+<text id="ruler-y-1" x="-9.31111" y="50" text-anchor="end" dominant-baseline="central" style="font-family: monospace; font-size: 4.19556px; fill: #707070;">50</text>
+<text id="ruler-y-2" x="-9.31111" y="100" text-anchor="end" dominant-baseline="central" style="font-family: monospace; font-size: 4.19556px; fill: #707070;">100</text>
+<text id="ruler-y-3" x="-9.31111" y="150" text-anchor="end" dominant-baseline="central" style="font-family: monospace; font-size: 4.19556px; fill: #707070;">150</text>
+<text id="ruler-y-4" x="-9.31111" y="200" text-anchor="end" dominant-baseline="central" style="font-family: monospace; font-size: 4.19556px; fill: #707070;">200</text>
+<path id="axes" d="M -19.5378 21.5111 L -13.2444 21.5111 M -14.8178 19.9378 L -13.2444 21.5111 L -14.8178 23.0844 M -19.5378 21.5111 L -19.5378 27.8044 M -21.1111 26.2311 L -19.5378 27.8044 L -17.9644 26.2311" style="fill: none; stroke: #707070; stroke-width: 0.524444px;" />
+<text id="axes-x" x="-11.9333" y="21.5111" dominant-baseline="central" style="font-family: monospace; font-size: 4.19556px; fill: #707070;">x</text>
+<text id="axes-y" x="-16.9156" y="27.8044" dominant-baseline="central" style="font-family: monospace; font-size: 4.19556px; fill: #707070;">y</text>
+<text id="note-label-0" x="140" y="100" text-anchor="middle" dominant-baseline="central" style="font-family: monospace; font-size: 5.24444px; fill: #1f5fbf; paint-order: stroke; stroke: white; stroke-width: 1.31111px;">c1 from</text>
+<text id="note-label-1" x="140" y="80" text-anchor="middle" dominant-baseline="central" style="font-family: monospace; font-size: 5.24444px; fill: #1f5fbf; paint-order: stroke; stroke: white; stroke-width: 1.31111px;">c1 to</text>
+<text id="note-label-2" x="160" y="140" text-anchor="middle" dominant-baseline="central" style="font-family: monospace; font-size: 5.24444px; fill: #1f5fbf; paint-order: stroke; stroke: white; stroke-width: 1.31111px;">c2 from</text>
+<text id="note-label-3" x="180" y="100" text-anchor="middle" dominant-baseline="central" style="font-family: monospace; font-size: 5.24444px; fill: #1f5fbf; paint-order: stroke; stroke: white; stroke-width: 1.31111px;">c2 to</text>
+<text id="note-text-0" x="-2.75556" y="233.244" dominant-baseline="hanging" style="font-family: monospace; font-size: 5.24444px; fill: black; white-space: pre;">Expected: c1 and c2 share no segment at y = 100; c1 leaves its start to</text>
+<text id="note-text-1" x="-2.75556" y="240.062" dominant-baseline="hanging" style="font-family: monospace; font-size: 5.24444px; fill: black; white-space: pre;">the right.</text>
+</g>
+</svg>

@@ -473,6 +473,15 @@ static double cost(ConnRef *lineRef, const double dist, VertInf *inf2,
         {
             constructPolygonPath(connRoute, inf2, inf3, inf1Node);
         }
+        // A connector to a pin ends at the pin, but the point of its
+        // dst() is that of the shape or junction.  A search for a
+        // checkpoint can pass through the pin as well.  That counts here
+        // too: otherwise the way to the checkpoint can run through the pin
+        // on top of another connector that ends there.
+        const bool finalSegment = (inf3->point == lineRef->dst()->point) ||
+                (inf3->id.isConnectionPin() &&
+                 lineRef->dst()->id.isDummyPinHelper() &&
+                 inf3->hasNeighbour(lineRef->dst(), isOrthogonal));
         ConnRefList::const_iterator curr, finish = router->connRefs.end();
         for (curr = router->connRefs.begin(); curr != finish; ++curr)
         {
@@ -483,11 +492,19 @@ static double cost(ConnRef *lineRef, const double dist, VertInf *inf2,
                 continue;
             }
             const Avoid::PolyLine& route2 = connRef->displayRoute();
+
+            // countForSegment() below only looks for crossings and shared
+            // paths at the new segment, so a route that doesn't meet it adds
+            // nothing.  Most routes don't, and without this check, copying
+            // and splitting them takes most of the time of rerouting.
+            if (!segmentMayMeetRoute(inf2->point, inf3->point, route2))
+            {
+                continue;
+            }
             
             bool isConn = true;
             Polygon dynamic_route2(route2);
             Polygon dynamic_conn_route(connRoute);
-            const bool finalSegment = (inf3->point == lineRef->dst()->point);
             ConnectorCrossings cross(dynamic_route2, isConn, 
                     dynamic_conn_route, connRef, lineRef);
             cross.checkForBranchingSegments = true;
@@ -1465,9 +1482,38 @@ void AStarPathPrivate::search(ConnRef *lineRef, VertInf *src, VertInf *tar, Vert
                     (node.inf->id.isConnectionPin() || (node.inf == tar)))
             {
                 // This is a point on the side of an obstacle that connects
-                // to the target or a connection pin.  It should have no 
-                // further cost and the heuristic should be zero.
+                // to the target or a connection pin.  The heuristic should
+                // be zero.
+                //
+                // The length of this step is left out, because the estimate
+                // at bestNode already had the step to the nearest target.
+                // For a target farther away, the difference isn't counted.
+                // A bend at bestNode is left
+                // out too: only the estimates of earlier vertices have it.
                 node.g = bestNode->g;
+                if (router->isInCrossingPenaltyReroutingStage() &&
+                        !node.inf->id.isDummyPinHelper())
+                {
+                    // The penalties for crossing or sharing the paths of
+                    // other connectors aren't in the estimate.  cost() adds
+                    // them where the paths part, or, if they are shared to
+                    // the connector's end and
+                    // penaliseOrthogonalSharedPathsAtConnEnds is set, at the
+                    // end.  Both can be at this step.
+                    // The step is then charged in full, because a route
+                    // that gets a penalty here is compared again with
+                    // routes whose estimates have their last step.
+                    //
+                    // Charging it in every search would be simpler, but
+                    // changes which of several equally good routes is
+                    // found, also when neither penalty is set.
+                    //
+                    // The step from a pin to its helper vertex isn't part
+                    // of the route, so it stays free, as below.  It gets
+                    // here if another pin of the target sees the pin.
+                    node.g += cost(lineRef, edgeDist, bestNodeInf, node.inf,
+                            bestNode->prevNode);
+                }
                 node.h = 0;
             }
             else 

@@ -126,6 +126,11 @@ enum RoutingParameter
     //!         some segments with an immovable portion of an existing 
     //!         connector route (such as the first or last segment of a
     //!         connector).
+    //!
+    //! An overlap that ends exactly where one of the two connectors ends
+    //! isn't penalised, unless penaliseOrthogonalSharedPathsAtConnEnds is
+    //! set.
+    //!
     //! @note   This penalty is still experimental!  It is not recommended
     //!         for normal use.
     fixedSharedPathPenalty,
@@ -209,12 +214,18 @@ enum RoutingOption
     //!
     improveHyperedgeRoutesMovingJunctions,
     
-    //! This option penalises and attempts to reroute orthogonal shared 
-    //! connector paths terminating at a common junction or shape 
-    //! connection pin.  When multiple connector paths enter or leave 
-    //! the same side of a junction (or shape pin), the router will 
-    //! attempt to reroute these to different sides of the junction or 
-    //! different shape pins. 
+    //! This option penalises and attempts to reroute orthogonal shared
+    //! connector paths terminating at a common shape connection pin.  When
+    //! multiple connector paths enter or leave the same side of a pin, the
+    //! router will attempt to reroute these to different sides of the pin
+    //! or to different shape pins.
+    //!
+    //! Connectors that end at a common junction may share the path next to
+    //! it, whether they lead to the junction or away from it, because they
+    //! are parts of one hyperedge.  For the router to attempt to keep them
+    //! apart, end them at a connection pin of a small shape instead, one
+    //! that can be reached from several sides.  Some of them can still
+    //! share a path there.
     //!
     //! Defaults to false.
     //!
@@ -227,10 +238,21 @@ enum RoutingOption
     //!
     penaliseOrthogonalSharedPathsAtConnEnds,
     
-    //! This option can be used to control whether collinear line 
-    //! segments that touch just at their ends will be nudged apart.
-    //! The overlap will usually be resolved in the other dimension,
-    //! so this is not usually required.
+    //! This option can be used to control whether collinear line
+    //! segments that touch just at their ends will be nudged apart
+    //! in general.  The overlap will usually be resolved in the other
+    //! dimension, so this is not usually required.
+    //!
+    //! One case doesn't depend on this option: where the first or last
+    //! segments of two connectors would be drawn on top of each other,
+    //! the segments that lead to them are nudged apart where possible.
+    //! The overlap stays if there is no room for that without turning a
+    //! connector round at its end point, if the orders that several
+    //! connectors need don't fit together, if one of the connectors has a
+    //! fixed route, or if nudgeSharedPathsWithCommonEndPoint is off and the
+    //! segments are kept together.  This isn't done if
+    //! nudgeOrthogonalSegmentsConnectedToShapes is set or
+    //! idealNudgingDistance is 0.
     //!
     //! Defaults to false.
     //!

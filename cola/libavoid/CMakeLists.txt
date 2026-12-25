@@ -201,6 +201,8 @@ if (BUILD_TESTING)
         mixedConnTypes
         orthogonal/hierarchical
         orthogonal/nudging
+        orthogonal/collinearFixedSegments
+        orthogonal/nudgingGivenRoutes
         orthogonal/nudgingRoutePairs
         orthogonal/oneSidedChannels
         orthogonal/unsatisfiedRanges
@@ -220,6 +222,7 @@ if (BUILD_TESTING)
         orthogonal/shapesWithPins
         orthogonal/coincidentPins
         orthogonal/pinChoiceCrossings
+        orthogonal/lastStepPenalties
         shapePolygon
         clusterCrossing
         clusterLifetime
@@ -228,6 +231,7 @@ if (BUILD_TESTING)
         connectionPinCost
         fixedRoute
         transformConnectionPins
+        crossingPenalty
         moveShapeOntoItself
         splitAtSegment
         nudgeSharedPaths

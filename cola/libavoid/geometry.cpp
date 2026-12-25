@@ -37,6 +37,7 @@
 #ifndef _USE_MATH_DEFINES
 #define _USE_MATH_DEFINES
 #endif
+#include <algorithm>
 #include <cmath>
 
 #include <limits>
@@ -123,6 +124,30 @@ bool pointOnLine(const Point& a, const Point& b, const Point& c,
 
     // Or use the general case.
     return (vecDir(a, b, c, tolerance) == 0) && inBetween(a, b, c);
+}
+
+
+bool segmentMayMeetRoute(const Point& a, const Point& b, const Polygon& route)
+{
+    // On a diagonal segment, pointOnLine() accepts points that rounding puts
+    // just outside the bounding box.  The margin covers them.
+    const double margin = 0.001;
+    const double minX = std::min(a.x, b.x) - margin;
+    const double maxX = std::max(a.x, b.x) + margin;
+    const double minY = std::min(a.y, b.y) - margin;
+    const double maxY = std::max(a.y, b.y) + margin;
+
+    for (size_t i = 1; i < route.size(); ++i)
+    {
+        const Point& p = route.ps[i - 1];
+        const Point& q = route.ps[i];
+        if ((std::max(p.x, q.x) >= minX) && (std::min(p.x, q.x) <= maxX) &&
+                (std::max(p.y, q.y) >= minY) && (std::min(p.y, q.y) <= maxY))
+        {
+            return true;
+        }
+    }
+    return false;
 }
 
 

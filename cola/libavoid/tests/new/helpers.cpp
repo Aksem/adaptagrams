@@ -72,11 +72,6 @@ bool routeEntersBox(const Polygon& route, const Box& box, double eps)
     return false;
 }
 
-namespace {
-
-// The length of the stretch that the segments a-b and c-d share, if they lie
-// on one horizontal or vertical line. Zero if they only touch, negative if
-// they lie on no such common line or have a gap between them.
 double sharedLength(const Point& a, const Point& b, const Point& c,
         const Point& d, double eps)
 {
@@ -99,7 +94,21 @@ double sharedLength(const Point& a, const Point& b, const Point& c,
     return -1;
 }
 
-}  // namespace
+double sharedLength(ConnRef *a, ConnRef *b, double eps)
+{
+    const std::vector<Point>& p = a->displayRoute().ps;
+    const std::vector<Point>& q = b->displayRoute().ps;
+    double length = 0;
+    for (size_t i = 1; i < p.size(); ++i)
+    {
+        for (size_t j = 1; j < q.size(); ++j)
+        {
+            length += std::max(0.0,
+                    sharedLength(p[i - 1], p[i], q[j - 1], q[j], eps));
+        }
+    }
+    return length;
+}
 
 std::string innerSegmentOverlaps(const std::vector<ConnRef *>& conns,
         double eps)
@@ -438,6 +447,19 @@ std::string numberToString(double value)
 }
 
 }  // namespace
+
+std::vector<SvgLabel> connEndLabels(const std::vector<ConnRef *>& conns)
+{
+    std::vector<SvgLabel> labels;
+    for (size_t i = 0; i < conns.size(); ++i)
+    {
+        const std::string name = "c" + std::to_string(i + 1);
+        const std::vector<Point>& route = conns[i]->displayRoute().ps;
+        labels.push_back(SvgLabel(route.front(), name + " from"));
+        labels.push_back(SvgLabel(route.back(), name + " to"));
+    }
+    return labels;
+}
 
 void writeDiagramSvg(Router *router, const std::string& path,
         const std::string& note, const std::vector<SvgLabel>& labels,

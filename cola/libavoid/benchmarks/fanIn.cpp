@@ -8,7 +8,7 @@
 // Argument: the number of sources; the scene has twice as many connectors.
 // The connectors cross a lot, and with crossingPenalty set most of the time
 // goes into rerouting crossing connectors, which grows fast with their number
-// (in a Release build: 24 sources 0.3 s, 48 sources 3 s, 92 sources 38 s).
+// (in a Release build: 24 sources 0.1 s, 48 sources 1 s, 92 sources 7 to 8 s).
 // So the scene is smaller than the 184 connectors of #38.
 
 #include "bench.h"
